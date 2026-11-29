@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>守门员模式 · 鱼虾足球游戏大战</title>
+<meta name="theme-color" content="#0a1420">
+<style>
+  :root { --gold:#ffd24a; --blue:#4ec3ff; --red:#ff7a7a; --dim:#8ea4c3; --line:rgba(120,180,230,.18); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; min-height:100%; }
+  body {
+    font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif;
+    color:#e8f2ff; background:
+      radial-gradient(1100px 520px at 50% -10%, rgba(40,120,190,.28), transparent 60%),
+      radial-gradient(800px 420px at 85% 110%, rgba(255,90,90,.16), transparent 60%),
+      linear-gradient(180deg,#07111c,#0a1624 55%,#060c14);
+    padding:28px 16px 48px;
+  }
+  .wrap { width:min(980px,96vw); margin:0 auto; }
+  .top { text-align:center; margin-bottom:22px; }
+  .kicker { font-size:12px; letter-spacing:6px; color:var(--gold); font-weight:800; }
+  h1 { font-size:clamp(26px,4.4vw,44px); margin:8px 0 6px; letter-spacing:3px;
+    background:linear-gradient(90deg,#fff,#8fd8ff 45%,#ffd24a 80%,#fff);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  .sub { color:var(--dim); font-size:13px; line-height:1.8; }
+  .back { display:inline-block; margin-top:12px; color:#cfeaff; text-decoration:none; font-size:13px;
+    border:1px solid var(--line); padding:7px 14px; border-radius:999px; background:rgba(255,255,255,.04); }
+  .back:hover { border-color:rgba(120,200,255,.5); }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:20px; }
+  @media (max-width:760px){ .grid { grid-template-columns:1fr; } }
+  .card { background:linear-gradient(180deg,rgba(18,34,50,.92),rgba(8,16,26,.96));
+    border:1px solid var(--line); border-radius:18px; padding:18px; box-shadow:0 18px 50px rgba(0,0,0,.35); }
+  .card h2 { margin:0 0 4px; font-size:20px; letter-spacing:2px; color:#dff2ff; }
+  .card .meta { font-size:12px; color:var(--dim); margin-bottom:12px; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .team { background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.07); border-radius:12px; padding:10px; }
+  .team h3 { margin:0 0 8px; font-size:13px; letter-spacing:1px; }
+  .team.attack h3 { color:var(--blue); }
+  .team.defend h3 { color:var(--red); }
+  .row { display:flex; align-items:center; gap:8px; font-size:12px; padding:6px 7px; margin:4px 0;
+    border-radius:8px; background:rgba(255,255,255,.04); }
+  .no { width:34px; color:#9fc9ff; font-weight:900; }
+  .role { flex:1; }
+  .pos { font-size:10px; color:#7f92ad; }
+  .pitch { margin:14px 0 4px; height:58px; border-radius:10px; position:relative; overflow:hidden;
+    background:repeating-linear-gradient(90deg,#12351f 0 34px,#0f2d1b 34px 68px); border:1px solid rgba(120,255,180,.18); }
+  .pitch:after { content:""; position:absolute; left:50%; top:0; bottom:0; width:1px; background:rgba(255,255,255,.35); }
+  .pitch .label { position:absolute; top:50%; transform:translateY(-50%); font-size:10px; color:rgba(255,255,255,.6); }
+  .pitch .l { left:8px; } .pitch .r { right:8px; }
+  .pitch .dots { position:absolute; inset:0; }
+  .dot { position:absolute; width:7px; height:7px; border-radius:50%; transform:translate(-50%,-50%); }
+  .dot.a { background:#4ec3ff; box-shadow:0 0 8px rgba(78,195,255,.8); }
+  .dot.d { background:#ff7a7a; box-shadow:0 0 8px rgba(255,122,122,.8); }
+  .start { display:block; text-align:center; margin-top:14px; padding:12px 16px; border-radius:12px; text-decoration:none;
+    font-weight:900; letter-spacing:3px; color:#08131d; background:linear-gradient(90deg,#8fe0ff,#ffd24a);
+    box-shadow:0 10px 26px rgba(80,180,255,.25); }
+  .start:hover { filter:brightness(1.06); }
+  .note { margin-top:22px; font-size:12px; color:#7f92ad; line-height:1.9; text-align:center; }
+  .note a { color:#9fc9ff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="kicker">ZHUJ 杯 · 鱼虾足球游戏大战</div>
+    <h1>🧤 守门员模式</h1>
+    <div class="sub">你当小鱼鱼门将，小虾虾 3 / 5 人全部压在我方半场进攻<br>门将可以出击抢断、解围；断球后对面是空门，可以直接远射得分</div>
+    <a class="back" href="index.html">← 返回主菜单</a>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>3 人围攻</h2>
+      <div class="meta">你 1 个人守门，小虾虾 3 个人在我方半场轮番进攻</div>
+      <div class="pitch">
+        <div class="label l">🐟 我方球门（你）</div><div class="label r">🦐 进攻方向 ←</div>
+        <div class="dots">
+          <span class="dot a" style="left:7%;top:50%"></span>
+          <span class="dot d" style="left:33%;top:50%"></span>
+          <span class="dot d" style="left:46%;top:30%"></span>
+          <span class="dot d" style="left:46%;top:70%"></span>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="team attack">
+          <h3>🐟 小鱼鱼 · 你</h3>
+          <div class="row"><span class="no">1</span><span class="role">门将</span><span class="pos">-47.5</span></div>
+        </div>
+        <div class="team defend">
+          <h3>🦐 小虾虾 · 进攻</h3>
+          <div class="row"><span class="no">9</span><span class="role">前锋</span><span class="pos">-18</span></div>
+          <div class="row"><span class="no">7</span><span class="role">中场</span><span class="pos">-28</span></div>
+          <div class="row"><span class="no">8</span><span class="role">中场</span><span class="pos">-28</span></div>
+        </div>
+      </div>
+      <a class="start" href="index.html?keeper=3">开始 3 人模式</a>
+    </div>
+
+    <div class="card">
+      <h2>5 人围攻</h2>
+      <div class="meta">你 1 个人守门，小虾虾 5 个人全部压在我方半场</div>
+      <div class="pitch">
+        <div class="label l">🐟 我方球门（你）</div><div class="label r">🦐 进攻方向 ←</div>
+        <div class="dots">
+          <span class="dot a" style="left:7%;top:50%"></span>
+          <span class="dot d" style="left:30%;top:50%"></span>
+          <span class="dot d" style="left:42%;top:24%"></span>
+          <span class="dot d" style="left:42%;top:76%"></span>
+          <span class="dot d" style="left:52%;top:38%"></span>
+          <span class="dot d" style="left:52%;top:62%"></span>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="team attack">
+          <h3>🐟 小鱼鱼 · 你</h3>
+          <div class="row"><span class="no">1</span><span class="role">门将</span><span class="pos">-47.5</span></div>
+        </div>
+        <div class="team defend">
+          <h3>🦐 小虾虾 · 进攻</h3>
+          <div class="row"><span class="no">9</span><span class="role">前锋</span><span class="pos">-16</span></div>
+          <div class="row"><span class="no">6</span><span class="role">中场</span><span class="pos">-24</span></div>
+          <div class="row"><span class="no">7</span><span class="role">中场</span><span class="pos">-24</span></div>
+          <div class="row"><span class="no">8</span><span class="role">中场</span><span class="pos">-33</span></div>
+          <div class="row"><span class="no">10</span><span class="role">中场</span><span class="pos">-33</span></div>
+        </div>
+      </div>
+      <a class="start" href="index.html?keeper=5">开始 5 人模式</a>
+    </div>
+  </div>
+
+  <div class="note">
+    守门员模式是独立练习模式，不计入排位分，也不影响原有 11v11 / 3v3 / 关卡数据。<br>
+    排位赛与完整总榜仍从主菜单进入：<a href="index.html">返回游戏</a>
+  </div>
+</div>
+</body>
+</html>

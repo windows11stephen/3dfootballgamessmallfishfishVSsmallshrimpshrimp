@@ -99,10 +99,13 @@
   </div>
 </div>
 
+<script src="js/rank-guard.js"></script>
 <script>
 (function(){
   'use strict';
   var NS = 'zhujcup2026/rank/';
+  var NS2 = (window.RANKGUARD && window.RANKGUARD.NS) || 'zhujcup2026/r2/';
+  var NS_LEGACY = (window.RANKGUARD && window.RANKGUARD.LEGACY_NS) || NS;
   var BROKERS = [
     'wss://broker.hivemq.com:8884/mqtt',
     'wss://broker.emqx.io:8084/mqtt',
@@ -114,6 +117,7 @@
   var currentSeason = String(new Date().getFullYear());
   var seasonMode = '2026';
   var entries = {};
+  var rawList = [];
   var clients = [];
   var refreshing = false;
   var finishTimer = 0;
@@ -207,29 +211,46 @@
   // ---------- 榜单 ----------
   function parseEntry(topic,payload){
     try{
-      var o=JSON.parse(payload); if(!o || !o.id || typeof o.p!=='number' || !isFinite(o.p)) return null;
-      o.p=Math.max(0,Math.min(9999,Math.round(o.p)));
-      o.g=Math.max(0,Math.min(99,+o.g||0)); o.c=Math.max(0,Math.min(99,+o.c||0));
-      o.n=String(o.n||'匿名').slice(0,10); o.t=+o.t||0;
-      o.s=String(o.s||currentSeason);
+      if(typeof payload!=='string' || payload.length>1200) return null;
+      var o=JSON.parse(payload); if(!o || typeof o!=='object' || !o.id) return null;
+      // 主题最后一段必须等于玩家 ID，防止往别人的主题塞假成绩
+      var seg=String(topic||'').split('/');
+      if(seg[seg.length-1]!==String(o.id)) return null;
       return o;
     }catch(_){ return null; }
   }
+  // 收到的原始数据先不做信任判断，统一交给 RANKGUARD 验签/重算分
   function addEntry(o){
     if(!o) return;
-    if(seasonMode!=='all' && seasonOf(o)!==currentSeason) return;
-    var key=o.id;
-    if(!entries[key] || o.p>entries[key].p || (o.p===entries[key].p && o.g>entries[key].g)) entries[key]=o;
+    var ss=String(o.s||currentSeason);
+    if(!/^\d{4}$/.test(ss)){
+      var ym=/^(\d{4})/.exec(ss);
+      ss=ym?ym[1]:currentSeason;
+    }
+    o.s=ss;
+    if(seasonMode!=='all' && o.s!==currentSeason) return;
+    rawList.push(o);
   }
   function readLocal(){
     try{
       var a=JSON.parse(localStorage.getItem('zhuj_rank_local_v1')||'[]');
-      if(Array.isArray(a)) a.forEach(addEntry);
+      if(Array.isArray(a)) a.forEach(function(x){
+        // 本机缓存没有签名时只用于本机展示，不当作可上榜成绩；t=0 让它走旧记录展示分支
+        if(x && !x.sig) x.t=0;
+        addEntry(x);
+      });
     }catch(_){}
+  }
+  function pOf(x){
+    if(window.RANKGUARD && x && isFinite(+x.g) && isFinite(+x.c)){
+      return window.RANKGUARD.scoreOf(+x.g||0, +x.c||0);
+    }
+    return (x && isFinite(+x.p)) ? +x.p : 0;
   }
   function merge(){
     var arr=Object.keys(entries).map(function(k){return entries[k];});
     if(!arr.length) return [];
+    arr.forEach(function(x){ x.p = pOf(x); });
     // 同一昵称或同一玩家 ID 多场成绩合并，取最高分
     var parent=arr.map(function(_,i){return i;});
     function find(i){ while(parent[i]!==i){ parent[i]=parent[parent[i]]; i=parent[i]; } return i; }
@@ -289,28 +310,47 @@
 
   function refresh(){
     if(refreshing) return;
-    refreshing=true; entries={}; closeAll(); readLocal();
+    refreshing=true; entries={}; rawList=[]; closeAll(); readLocal();
     // 主题格式：zhujcup2026/rank/<赛季>/<玩家ID>
     // 当前赛季只订阅本季；全部赛季用 + 通配赛季段。
-    var filter = NS + (seasonMode==='all' ? '+/+' : (currentSeason + '/+'));
+    var filters = [
+      NS2 + (seasonMode==='all' ? '+/+' : (currentSeason + '/+')),
+      NS_LEGACY + (seasonMode==='all' ? '+/+' : (currentSeason + '/+'))
+    ];
     var got=0;
     status('正在连接公共中继…');
     function finish(){
       if(!refreshing) return;
       refreshing=false; clearTimeout(finishTimer); finishTimer=0;
-      render();
-      var n=merge().length;
-      if(got>0) status('已连接 '+got+' 个中继 · 共 '+n+' 人上榜 · 更新于 '+new Date().toLocaleTimeString('zh-CN'),'ok');
-      else status('公共中继暂时连不上 · 显示本机缓存 '+n+' 人','bad');
-      lastRefreshAt=Date.now();
+      function done(list){
+        entries={};
+        (list||[]).forEach(function(e){ if(e && e.id) entries[e.id]=e; });
+        render();
+        var n=merge().length;
+        if(got>0) status('已连接 '+got+' 个中继 · 共 '+n+' 人上榜 · 更新于 '+new Date().toLocaleTimeString('zh-CN'),'ok');
+        else status('公共中继暂时连不上 · 显示本机缓存 '+n+' 人','bad');
+        lastRefreshAt=Date.now();
+      }
+      if(window.RANKGUARD){
+        window.RANKGUARD.acceptList(rawList).then(function(ok){
+          var best={};
+          ok.forEach(function(x){
+            var e=x.e;
+            if(!best[e.id] || e.p>best[e.id].p || (e.p===best[e.id].p && e.g>best[e.id].g)) best[e.id]=e;
+          });
+          done(Object.keys(best).map(function(k){ return best[k]; }));
+        }).catch(function(){ done([]); });
+      } else {
+        done(rawList.filter(function(o){ return isFinite(+o.p); }));
+      }
     }
     finishTimer=setTimeout(finish,9000);
     BROKERS.forEach(function(url){
       var mq=new MiniMQTT(url,'zhujr_'+Math.random().toString(36).slice(2,9));
-      mq.onmsg=function(topic,payload){ var o=parseEntry(topic,payload); if(o){ addEntry(o); render(); } };
+      mq.onmsg=function(topic,payload){ var o=parseEntry(topic,payload); if(o) addEntry(o); };
       mq.connect(6500).then(function(){
         clients.push(mq); got++;
-        try{ mq.subscribe(filter); }catch(_){}
+        filters.forEach(function(f){ try{ mq.subscribe(f); }catch(_){} });
       }).catch(function(){ try{mq.close();}catch(_){} });
     });
     setTimeout(function(){ if(got) status('已连接 '+got+' 个中继 · 正在收榜…'); },1000);

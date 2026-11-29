@@ -166,6 +166,25 @@
   .rk-row.me { box-shadow:inset 0 0 0 2px rgba(92,200,255,.55); }
   .rk-empty { font-size:12px; color:#8d9a86; text-align:center; padding:14px 0; }
 
+  /* ---- 守门员模式 ---- */
+  #keeper-panel { z-index:73; }
+  #keeper-box { width:min(760px,94vw); max-height:88vh; overflow:auto; padding:22px 20px; border-radius:20px;
+    background:linear-gradient(180deg, rgba(12,24,34,.97), rgba(6,12,18,.99));
+    border:1px solid rgba(92,200,255,.34); box-shadow:0 24px 70px rgba(0,0,0,.65); text-align:center; }
+  #keeper-box h2 { font-size:22px; color:#cfeaff; margin:0 0 4px; letter-spacing:2px; }
+  #keeper-box .sub { font-size:12px; color:#9fb6c9; margin-bottom:12px; line-height:1.7; }
+  #keeper-squads { display:grid; grid-template-columns:1fr 1fr; gap:12px; text-align:left; }
+  @media (max-width:640px){ #keeper-squads { grid-template-columns:1fr; } }
+  .kp-card { background:rgba(255,255,255,.04); border:1px solid rgba(92,200,255,.18); border-radius:14px; padding:12px; }
+  .kp-title { font-size:15px; font-weight:900; color:#cfeaff; margin-bottom:8px; text-align:center; }
+  .kp-cols { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .kp-head { font-size:12px; font-weight:900; margin-bottom:6px; }
+  .kp-row { display:flex; gap:6px; align-items:center; font-size:12px; color:#dbe8f2;
+    padding:4px 6px; margin:3px 0; border-radius:8px; background:rgba(255,255,255,.04); }
+  .kp-no { width:44px; color:#9fc9ff; font-weight:800; }
+  .kp-role { flex:1; }
+  .kp-tag { font-size:10px; color:#7f92ad; }
+
   #brand-trophy { font-size:70px; line-height:1; margin-bottom:6px; filter:drop-shadow(0 6px 24px rgba(232,185,60,.5)); }
   #menu-title { font-size:60px; font-weight:900; letter-spacing:8px;
     background:linear-gradient(90deg,#fff 0%,var(--brand-red) 35%,var(--brand-gold) 75%,#fff 100%);
@@ -605,6 +624,7 @@
     <button id="btn-online" class="diff-btn" onclick="openOnline()">🌐 联机</button>
     <button id="btn-rank" class="diff-btn" onclick="openRank()">🏅 排位</button>
     <button id="btn-levels" class="diff-btn" onclick="openLevels()">🎯 关卡</button>
+    <button class="diff-btn" onclick="openKeeper()">🧤 守门员</button>
     <button class="diff-btn" onclick="openKeys()">⌨️ 键位</button>
   </div>
   <button id="btn-start" class="btn-primary" onclick="startStandardGame()">⚽ 开 始 比 赛</button>
@@ -692,6 +712,19 @@
     <div class="rank-line" style="margin-top:10px">
       <button class="on-btn" onclick="closeRank()">返回</button>
       <a href="ranking.html" target="_blank" class="on-btn" style="text-decoration:none;display:inline-block;padding:9px 14px;border-radius:10px;border:1px solid rgba(255,210,90,.45);color:#ffe9a8;background:rgba(255,210,90,.10)">🏆 完整总榜</a>
+    </div>
+  </div>
+</div>
+
+<!-- 守门员模式面板 -->
+<div id="keeper-panel" class="overlay hidden">
+  <div id="keeper-box">
+    <h2>🧤 守门员模式</h2>
+    <div class="sub">你当门将 · 小虾虾 3/5 人压在我方半场进攻<br>门将可以出击抢断，断球后对面是空门，可直接远射得分</div>
+    <div id="keeper-squads"></div>
+    <div class="rank-line" style="margin-top:12px">
+      <button class="on-btn" onclick="closeKeeper()">返回</button>
+      <a href="keeper.html" target="_blank" class="on-btn" style="text-decoration:none;display:inline-block;padding:9px 14px;border-radius:10px;border:1px solid rgba(92,200,255,.45);color:#cfeaff;background:rgba(92,200,255,.10)">📋 阵容页</a>
     </div>
   </div>
 </div>
@@ -793,6 +826,23 @@ const FORMATION_3V3 = [
   { x:-18, z:0,  role:'DF' },
   { x: 14, z:0,  role:'ST' }
 ];
+
+// 守门员模式：玩家只操控小鱼鱼门将；小虾虾 3/5 名进攻球员全部压在我方半场。
+// 对方 homeX 取正值，side 1 会取反，实际落在 -x 半场。
+const KEEPER_ATTACKERS = {
+  3: [
+    { x: 18, z: 0,   role:'ST' },
+    { x: 28, z:-10,  role:'MF' },
+    { x: 28, z: 10,  role:'MF' }
+  ],
+  5: [
+    { x: 16, z: 0,   role:'ST' },
+    { x: 24, z:-12,  role:'MF' },
+    { x: 24, z: 12,  role:'MF' },
+    { x: 33, z:-6,   role:'MF' },
+    { x: 33, z: 6,   role:'MF' }
+  ]
+};
 const ROLE_W = { GK:0.04, DF:0.16, MF:0.34, ST:0.5 };
 
 const TEAM_COLORS = [
@@ -1063,12 +1113,14 @@ function buildStadium(){
   const adY = 0.9, adH = 1.3;
   const mkWall = (w,h,d,x,z,ry)=>{
     const msh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), adMatGlobal);
-    msh.position.set(x,z,adY); msh.rotation.y=ry; msh.receiveShadow=true; scene.add(msh);
+    msh.position.set(x, adY, z); msh.rotation.y=ry; msh.receiveShadow=true; scene.add(msh);
   };
   mkWall(FIELD_W+8, adH, 0.5, 0, -HALF_H-0.25, 0);
   mkWall(FIELD_W+8, adH, 0.5, 0,  HALF_H+0.25, 0);
-  mkWall(0.5, adH, FIELD_H+8, -HALF_W-0.25, 0, 0);
-  mkWall(0.5, adH, FIELD_H+8,  HALF_W+0.25, 0, 0);
+  // 端线广告墙要放到球网后面（球门深度之外），否则整面墙会贴在门线上把球门挡没
+  const endWallX = HALF_W + GOAL_D + 0.5;
+  mkWall(0.5, adH, FIELD_H+8, -endWallX, 0, 0);
+  mkWall(0.5, adH, FIELD_H+8,  endWallX, 0, 0);
 
   // 球门（两侧）
   const netTex = buildNetTexture();
@@ -1082,18 +1134,18 @@ function buildStadium(){
       const p = new THREE.Mesh(postGeo, postMat); p.position.set(gx, GOAL_H/2, z); p.castShadow=true; scene.add(p);
     });
     const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,GOAL_W,8,1,true), postMat);
-    bar.rotation.z = Math.PI/2; bar.position.set(gx, GOAL_H, 0); bar.castShadow=true; scene.add(bar);
+    // 横梁必须沿球门宽度（Z 轴）架在两根门柱之间；绕 Z 转会变成沿 X 轴伸进球场。
+    bar.rotation.x = Math.PI/2; bar.position.set(gx, GOAL_H, 0); bar.castShadow=true; scene.add(bar);
     // 底网
     const netB = new THREE.Mesh(new THREE.PlaneGeometry(GOAL_W, GOAL_H), netMat);
     netB.position.set(bx, GOAL_H/2, 0); netB.rotation.y = s>0? -Math.PI/2 : Math.PI/2; scene.add(netB);
     // 顶网
     const netT = new THREE.Mesh(new THREE.PlaneGeometry(GOAL_W, GOAL_D), netMat);
     netT.position.set((gx+bx)/2, GOAL_H, 0); netT.rotation.x = Math.PI/2; scene.add(netT);
-    // 侧网（从门柱斜/直连到网底）
+    // 侧网：本来就躺在 X-Y 平面（沿球门深度 + 高度），贴着两侧门柱即可，不要再绕 Y 转 90°
     [-GOAL_W/2, GOAL_W/2].forEach(z=>{
       const netS = new THREE.Mesh(new THREE.PlaneGeometry(GOAL_D, GOAL_H), netMat);
       netS.position.set((gx+bx)/2, GOAL_H/2, z);
-      if(z<0) netS.rotation.y = Math.PI/2; else netS.rotation.y = -Math.PI/2;
       scene.add(netS);
     });
   }
@@ -1478,6 +1530,9 @@ const G = {
   difficulty:'easy',   // easy=简单（有3传限制） hard=困难（无限制+更强） nightmare=噩梦/更强配合
   matchSize:11,        // 11=标准 3=3v3
   matchMode:'11v11',
+  keeperMode:false,    // 守门员模式：对方全队压在半场防守
+  keeperCount:5,       // 3 或 5
+  _keeperLaunch:false, // 一次性启动标记，由 startGame 消费
   levelMode:false,
   levelId:0,
   kitMain:'', kitGK:'',
@@ -1499,6 +1554,14 @@ function initTeams(){
   for(const arr of G.teams){
     if(!arr) continue;
     for(const p of arr){ try{ scene.remove(p.mesh); }catch(_){} }
+  }
+  if(G.keeperMode){
+    const kn = G.keeperCount;
+    // 玩家只有门将；小虾虾 N 人全部在我方半场进攻
+    G.teams[0] = [new Player(0, 0, 0, { x:-47.5, z:0, role:'GK' })];
+    G.teams[1] = KEEPER_ATTACKERS[kn].map(function(spec, i){ return new Player(1, i, 1, spec); });
+    G.userTeam = 0; G.activeIdx = 0;
+    return;
   }
   const size = G.matchSize === 3 ? 3 : 11;
   for(let side=0; side<2; side++){
@@ -1523,8 +1586,11 @@ function resetPositions(kickoffTeam){
       const isGK = p.role==='GK';
       const jx = (Math.random()-0.5) * (isGK? 1.6 : 5.2);   // 微调：门将小幅，其他球员更随机
       const jz = (Math.random()-0.5) * (isGK? 1.0 : 3.6);
+      let px = p.homeX*s + jx;
+      // 守门员模式：对方（side 1）全部限制在 -x 半场（我方半场），连开球站位也不许过中线
+      if(G.keeperMode && p.side===1) px = Math.min(-2.0, px);
       p.setPos(
-        clamp(p.homeX*s + jx, -HALF_W+1, HALF_W-1),
+        clamp(px, -HALF_W+1, HALF_W-1),
         clamp(p.homeZ + jz, -HALF_H+1, HALF_H-1)
       );
       p.facing = p.side===0? 0 : Math.PI;
@@ -1534,7 +1600,9 @@ function resetPositions(kickoffTeam){
     }
   }
   // 随机指定开球人：开球队随机一名非门将站到球旁发球，另随机一名队友在圈内接应
-  const kt = G.teams[kickoffTeam].filter(p=>p.role!=='GK');
+  let kt = G.teams[kickoffTeam].filter(p=>p.role!=='GK');
+  // 守门员模式玩家队只有门将，门将自己开球
+  if(!kt.length) kt = G.teams[kickoffTeam].slice();
   // 联机时如果开球方是客机队，直接把球交给客机正在操控的人，
   // 否则随机选到别人、AI 又跳过客机球员，开球就会僵在原地
   let taker = null;
@@ -1543,16 +1611,27 @@ function resetPositions(kickoffTeam){
     taker = NET.remote;
   }
   if(!taker) taker = kt[(Math.random()*kt.length)|0];
-  taker.setPos(0, (Math.random()<0.5? -1:1) * (0.3 + Math.random()*0.8));
+  if(G.keeperMode){
+    taker.setPos(kickoffTeam===1 ? -18 : -40, (Math.random()<0.5? -1:1) * (0.3 + Math.random()*0.8));
+  } else {
+    taker.setPos(0, (Math.random()<0.5? -1:1) * (0.3 + Math.random()*0.8));
+  }
   const mates = kt.filter(p=>p!==taker);
-  const recv = mates[(Math.random()*mates.length)|0];
-  recv.setPos(
-    clamp((Math.random()<0.5? -1:1) * (3 + Math.random()*4.5), -HALF_W+1, HALF_W-1),
-    clamp((Math.random()<0.5? -1:1) * (2 + Math.random()*4.5), -HALF_H+1, HALF_H-1)
-  );
+  const recv = mates.length ? mates[(Math.random()*mates.length)|0] : taker;
+  if(G.keeperMode){
+    recv.setPos(
+      clamp(taker.pos.x - 6, -HALF_W+2, -2),
+      clamp((Math.random()<0.5? -1:1) * (2 + Math.random()*3), -HALF_H+1, HALF_H-1)
+    );
+  } else {
+    recv.setPos(
+      clamp((Math.random()<0.5? -1:1) * (3 + Math.random()*4.5), -HALF_W+1, HALF_W-1),
+      clamp((Math.random()<0.5? -1:1) * (2 + Math.random()*4.5), -HALF_H+1, HALF_H-1)
+    );
+  }
   taker.updateMesh(); recv.updateMesh();
   G.kickoffTaker = taker; G.kickoffRecv = recv;
-  ball.pos={x:0,y:BALL_R,z:0}; ball.vel={x:0,y:0,z:0}; ball.owner=null;
+  ball.pos={x:taker.pos.x, y:BALL_R, z:taker.pos.z}; ball.vel={x:0,y:0,z:0}; ball.owner=null;
   ball.lastTouch = kickoffTeam;
   ball.passTarget = null;
   G.oppPasses = 0;
@@ -1822,13 +1901,14 @@ function clampPlayer(p){
 }
 function oppGoalX(team){ return team===0? HALF_W : -HALF_W; }
 
-function shootToward(p, tx, tz, power, loft){
+function shootToward(p, tx, tz, power, loft, velMix){
   if(ball.owner){ ball.owner.owns = false; }
   ball.passTarget = null;   // 先清空传球目标，传球随后重新指定
   const dx=tx-p.pos.x, dz=tz-p.pos.z;
   const d=Math.hypot(dx,dz)||1;
-  ball.vel.x = dx/d*power + p.velx*0.25;
-  ball.vel.z = dz/d*power + p.velz*0.25;
+  const vm = (velMix==null? 0.25 : velMix);
+  ball.vel.x = dx/d*power + p.velx*vm;
+  ball.vel.z = dz/d*power + p.velz*vm;
   ball.vel.y = loft;
   ball.owner = null;
   ball.lastTouch = p.team;
@@ -1948,7 +2028,8 @@ function tryTackle(o, dt){
     if(p.tackleCd>0){ p.tackleCd-=dt; return false; } // AI 防守者抢断冷却
     return dist2D(p.pos.x,p.pos.z,o.pos.x,o.pos.z)<1.3; // AI 需更近才能抢
   };
-  if(ua && ua.team!==o.team && ua.role!=='GK' && inRange(ua)) cands.push(ua);
+  // 守门员模式允许玩家门将出击抢断；普通模式门将不参与前场逼抢
+  if(ua && ua.team!==o.team && (ua.role!=='GK' || G.keeperMode) && inRange(ua)) cands.push(ua);
   for(const p of other){
     if(p===ua || p.role==='GK') continue;
     if(inRange(p)){
@@ -1968,7 +2049,7 @@ function tryTackle(o, dt){
     const isUser = p.team===G.userTeam && p.idx===G.activeIdx;
     const isOwnAI = p.team===G.userTeam;
     // 我方 AI 防守球员抢断概率略高于对手，避免“对面一碰就丢、我们围着抢不下来”
-    const base = isUser ? 0.9 : (isOwnAI ? Math.max(AI_TACKLE_CHANCE, G.rankMode ? 0.62 : 0.55) : AI_TACKLE_CHANCE);
+    const base = isUser ? 0.9 : (isOwnAI ? nmOwnTackle() : nmAiTackle());
     const prob = frontal? base : base*0.5;
     if(Math.random() < prob){
       o.owns=false; ball.owner=p; p.owns=true;
@@ -2046,6 +2127,7 @@ function updateOpponentAI(team, dt){
   const oppGoal = oppGoalX(team);
   const s = team===0? 1 : -1;
   const ua = G.teams[G.userTeam][G.activeIdx];
+  const tilt = nmTilt();
   const markers = new Set();
   const supportRuns = new Set();
   if(ua && ua.owns){
@@ -2057,13 +2139,13 @@ function updateOpponentAI(team, dt){
     }
     cands.sort((a,b)=> dist2D(a.pos.x,a.pos.z,ua.pos.x,ua.pos.z) - dist2D(b.pos.x,b.pos.z,ua.pos.x,ua.pos.z));
     // 排位赛只派 1 人贴身；普通困难才双人包夹，噩梦三人围抢，避免玩家轻松出球。
-    cands.slice(0, G.rankMode ? 1 : (G.difficulty==='hard'?2:(G.difficulty==='nightmare'?3:1))).forEach(p=> markers.add(p));
+    cands.slice(0, G.rankMode ? 1 : (G.difficulty==='hard'?2:(G.difficulty==='nightmare'?(tilt>=3?4:(tilt>=1?3:2)):1))).forEach(p=> markers.add(p));
   }
   // 噩梦模式额外配合：让 2 名前锋/中场前插接应，制造更多向前出球点。
   if(G.difficulty==='nightmare' && chaser && chaser.owns){
     const supportCands = team.filter(q=>q!==chaser && (q.role==='ST' || q.role==='MF') && !markers.has(q) && !q.remoteCtl);
     supportCands.sort((a,b)=> (a.role==='ST'?0:1) - (b.role==='ST'?0:1));
-    supportCands.slice(0,2).forEach(q=> supportRuns.add(q));
+    supportCands.slice(0, G.difficulty==='nightmare' ? (tilt>=1?2:1) : 2).forEach(q=> supportRuns.add(q));
   }
   for(const p of team){
     // 联机客机操控的球员：只认客机输入，AI 完全不碰（否则画面会两边各跑一套）
@@ -2106,7 +2188,7 @@ function updateOpponentAI(team, dt){
     }
     if(p===chaser){
       if(!p.owns){
-        moveAI(p, {x:ball.pos.x, z:ball.pos.z}, dt, true, AI_SPRINT);
+        moveAI(p, {x:ball.pos.x, z:ball.pos.z}, dt, true, nmAiSpd());
         if(!ball.owner && ball.speed<5 && dist2D(p.pos.x,p.pos.z,ball.pos.x,ball.pos.z)<AI_PICKUP_R){
           ball.owner=p; p.owns=true;
         }
@@ -2117,18 +2199,24 @@ function updateOpponentAI(team, dt){
         const distGoal = Math.abs(gx - p.pos.x);
         if(p.decideT<=0) p.cut = clamp(p.cut + (Math.random()-0.5)*1.8, -3, 3);   // 线路随机漂移，避免固定套路
         const cutZ = clamp(ball.pos.z*0.5 + p.cut*Math.max(0.3, distGoal/30), -15, 15);
-        moveAI(p, {x:gx, z:cutZ}, dt, true, AI_SPRINT);
+        moveAI(p, {x:gx, z:cutZ}, dt, true, nmAiSpd());
         p.decideT -= dt;
         if(p.decideT<=0){
           const nearEnemy = enemyNear(p, 1.5);      // 贴身防守
           const frontBlock = enemyInFront(p, 2.4);  // 正前方有人挡路
-          if(distGoal < AI_SHOOT_RANGE && (G.difficulty!=='easy' || G.oppPasses>=3) && Math.random() > (frontBlock? (G.difficulty==='nightmare'?0.30:0.6) : 0.2)){
+          const shootRange = AI_SHOOT_RANGE + (G.difficulty==='nightmare' ? Math.max(0, tilt)*1.2 : 0);
+          const shootGate = frontBlock ? (G.difficulty==='nightmare' ? (tilt>0?0.18:0.30) : 0.6) : (G.difficulty==='nightmare' && tilt>0 ? 0.10 : 0.2);
+          if(distGoal < shootRange && (G.difficulty!=='easy' || G.oppPasses>=3) && Math.random() > shootGate){
             // 射门（简单模式需先传 3 次；困难/噩梦随时可射，噩梦更准更远）
-            const spread = G.rankMode ? (1.1 + distGoal*0.16) : (G.difficulty==='hard'? 0.7+distGoal*0.12 : (G.difficulty==='nightmare'? 0.45+distGoal*0.09 : 1.6+distGoal*0.22));
-            const targetZ = (Math.random()<0.5?-1:1)*(1.2 + Math.random()*3.0) + (Math.random()-0.5)*spread;
-            const loft = 1.2 + Math.random()*2.2;
-            shootToward(p, gx, targetZ, 25+Math.random()*4, loft);
-          } else if(((G.difficulty==='easy' && G.oppPasses<3 && distGoal<15) || (nearEnemy || frontBlock) || (G.difficulty==='nightmare' && Math.random()<0.30)) && Math.random()<0.85){
+            let spread = G.rankMode ? (1.1 + distGoal*0.16) : (G.difficulty==='hard'? 0.7+distGoal*0.12 : (G.difficulty==='nightmare'? 0.85+distGoal*0.12 : 1.6+distGoal*0.22));
+            if(G.difficulty==='nightmare' && !G.rankMode) spread *= clamp(1 - tilt*0.08, 0.60, 1.20);
+            // 噩梦：瞄门框以内，不再大量打飞；同时保留一点随机性，避免每脚都进
+            const targetZ = (G.difficulty==='nightmare' && !G.rankMode)
+              ? ((Math.random()<0.5?-1:1)*(2.0 + Math.random()*0.8) + (Math.random()-0.5)*spread*0.10)
+              : ((Math.random()<0.5?-1:1)*(1.2 + Math.random()*3.0) + (Math.random()-0.5)*spread);
+            const loft = (G.difficulty==='nightmare' && !G.rankMode) ? (0.55 + Math.random()*0.85) : (0.9 + Math.random()*1.5);
+            shootToward(p, gx, targetZ, (G.difficulty==='nightmare' && !G.rankMode) ? (30+Math.random()*4) : (25+Math.random()*4), loft, 0.05);
+          } else if(((G.difficulty==='easy' && G.oppPasses<3 && distGoal<15) || (nearEnemy || frontBlock) || (G.difficulty==='nightmare' && Math.random() < (tilt>0?0.18:0.30))) && Math.random()<0.85){
             // 传球：到门前但不足 3 传被迫传导，或遇贴身/挡路（找空位前锋，无则回传保持控球）
             G.oppPasses++;
             let t = bestPassTarget(p, team);
@@ -2160,7 +2248,7 @@ function updateOpponentAI(team, dt){
         const slow = ball.speed<8;
         const lead = slow? 0 : 0.3;
         const pred = { x: ball.pos.x + ball.vel.x*lead, z: ball.pos.z + ball.vel.z*lead };
-        moveAI(p, pred, dt, true, AI_SPRINT);
+        moveAI(p, pred, dt, true, nmAiSpd());
         if(ball.speed<22 && dist2D(p.pos.x,p.pos.z,ball.pos.x,ball.pos.z)<AI_PICKUP_R+2.0){
           ball.owner=p; p.owns=true; ball.passTarget=null;
         }
@@ -2169,15 +2257,15 @@ function updateOpponentAI(team, dt){
         const s = p.side===0? 1 : -1;
         const recv = G.kickoffRecv;
         const tt = recv? { x: recv.pos.x + s*14, z: recv.pos.z } : { x: oppGoalX(p.team), z: ball.pos.z };
-        moveAI(p, tt, dt, true, AI_SPRINT);
+        moveAI(p, tt, dt, true, nmAiSpd());
       } else if(markers.has(p)){
-        moveAI(p, {x:ua.pos.x, z:ua.pos.z}, dt, true, AI_SPRINT);   // 贴身盯防玩家（速度略慢，玩家可摆脱）
+        moveAI(p, {x:ua.pos.x, z:ua.pos.z}, dt, true, nmAiSpd());   // 贴身盯防玩家（速度略慢，玩家可摆脱）
       } else if(supportRuns.has(p)){
         // 噩梦配合：向持球人前方 8~12m 的肋部空当插上，形成传球线路
         const dir = p.side===0? 1 : -1;
         const tx = clamp(ball.pos.x + dir*(8 + Math.random()*4), -HALF_W+3, HALF_W-3);
         const tz = clamp(p.pos.z + (ball.pos.z-p.pos.z)*0.25 + (p.homeZ>0? -4:4), -20, 20);
-        moveAI(p, {x:tx, z:tz}, dt, true, AI_SPRINT);
+        moveAI(p, {x:tx, z:tz}, dt, true, nmAiSpd());
       } else {
         const t = formationTarget(p);
         moveAI(p, t, dt, false);
@@ -2496,10 +2584,35 @@ function updateGKHold(dt){
   }
 }
 
-// 门将扑救概率：我方低于对手；噩梦模式的对手门将 100% 扑救。
+// 门将扑救概率：噩梦单独配平（其他模式保持原值）。
+// 噩梦目标是把比分拉回 3 球左右：对手门将仍然强，但不再是 100% 无解；
+// 我方门将略降，让 AI 也能进球，避免 27-3 这种单向碾压。
+// 噩梦动态配平：比分越接近，双方越接近五五开；领先越多，落后一方获得越多补偿。
+// 只作用于噩梦 11v11（守门员模式、排位赛不参与），其他模式完全不受影响。
+function nmTilt(){
+  if(G.difficulty !== 'nightmare' || G.keeperMode || G.rankMode) return 0;
+  return clamp((G.score[G.userTeam]||0) - (G.score[1-G.userTeam]||0), -8, 8);
+}
+function nmAiSpd(){ return AI_SPRINT + nmTilt()*0.30; }
+function nmAiTackle(){ return clamp(AI_TACKLE_CHANCE + nmTilt()*0.07, 0.12, 0.86); }
+// 玩家领先时，我方 AI 队友的抢断也稍微收一点，避免 AI 刚拿球就被三面包夹断掉。
+function nmOwnTackle(){
+  const base = Math.max(AI_TACKLE_CHANCE, G.rankMode ? 0.62 : 0.55);
+  if(G.difficulty === 'nightmare' && !G.rankMode && !G.keeperMode){
+    return clamp(base - Math.max(0, nmTilt())*0.05, 0.15, 0.62);
+  }
+  return base;
+}
+
 function keeperSaveProbability(gk, closeRange){
   const isMine = gk.team === G.userTeam;
-  if(!isMine && G.difficulty === 'nightmare') return 1.0;
+  if(G.difficulty === 'nightmare' && !G.keeperMode){
+    // 只保留一次扑救判定：噩梦门将强，但不能强到“射正就必扑”。
+    const t = nmTilt();
+    if(isMine) return clamp((closeRange ? 0.42 : 0.32) - t*0.05, 0.10, 0.70);
+    return clamp((closeRange ? 0.80 : 0.70) + t*0.04, 0.50, 0.96);
+  }
+  if(G.keeperMode) return closeRange ? 0.50 : 0.38;
   if(isMine) return closeRange ? 0.58 : 0.48;
   const base = G.difficulty === 'easy' ? 0.70 : (G.difficulty === 'hard' ? 0.82 : 0.88);
   return closeRange ? base : base * 0.82;
@@ -2515,16 +2628,25 @@ function goalLineKeeperSave(b){
   if(Math.abs(b.pos.z) > GOAL_W/2 + 0.6 || b.pos.y > GOAL_H + 0.3) return false;
   const gkTeam = plus ? 1 : 0;
   const gk = G.teams[gkTeam][0];
-  if(!gk || gk.saveCd > 0) return false;
+  if(!gk || gk.role !== 'GK' || gk.saveCd > 0) return false;
   const d = dist2D(gk.pos.x, gk.pos.z, b.pos.x, b.pos.z);
   if(d > 3.7) return false;
   if(Math.random() >= keeperSaveProbability(gk, true)) return false;
 
-  gk.saveCd = 1.05;
+  const nightmareCatch = G.difficulty === 'nightmare' && !G.keeperMode && gk.team !== G.userTeam;
+  gk.saveCd = nightmareCatch ? 0.35 : 1.05;
   gk.diveT = 0.85;
   b.wasShot = false;
   b.passTarget = null;
   b.pos.x = clamp(b.pos.x, -HALF_W + 0.18, HALF_W - 0.18);
+  if(nightmareCatch && Math.random() < 0.35){
+    b.vel.x=0; b.vel.y=0; b.vel.z=0;
+    b.owner=gk; gk.owns=true;
+    gk.holdT = 0.45 + Math.random()*0.25;
+    sayComment('🧤 门将直接把球没收！');
+    sfx('kick');
+    return true;
+  }
   if(b.speed < 15 && d < 1.5){
     b.vel.x=0; b.vel.y=0; b.vel.z=0;
     b.owner=gk; gk.owns=true;
@@ -2576,8 +2698,8 @@ function updateBall(dt){
     b.vel.x *= f; b.vel.z *= f;
   }
   b.speed = Math.hypot(b.vel.x, b.vel.z);
-  // 先给门将一次门线扑救机会；扑到/挡出后本帧不再判进球
-  if(goalLineKeeperSave(b)) return;
+  // 门将只在“球逼近球门”的那一段做一次扑救判定；这里不再叠加门线二次扑救，
+  // 否则同一脚射门会被连续判定两次，门将几乎无敌。
   // 边界 & 进球判定（出底线不算角球/犯规，只回弹；出边线判界外球）
   if(b.pos.x > HALF_W){
     if(Math.abs(b.pos.z) < GOAL_W/2 && b.pos.y < GOAL_H){ onGoal(0); return; }
@@ -2596,7 +2718,7 @@ function updateBall(dt){
     const defTeam = b.pos.x > 0 ? 1 : 0;
     const gk0 = G.teams[defTeam][0];
     const gx0 = b.pos.x > 0 ? HALF_W : -HALF_W;
-    if(gk0){
+    if(gk0 && gk0.role === 'GK'){
       const lineX = gx0 - Math.sign(gx0) * 1.15;
       gk0.pos.x += (lineX - gk0.pos.x) * Math.min(1, 6*dt);
       gk0.pos.z += (clamp(b.pos.z, -3.8, 3.8) - gk0.pos.z) * Math.min(1, 6*dt);
@@ -2609,7 +2731,10 @@ function updateBall(dt){
     const towardMinus = b.pos.x < 0 && b.vel.x < -1;
     if(towardPlus || towardMinus){
       const gkTeam = towardPlus? 1 : 0;
-      const gk = G.teams[gkTeam][0];
+      const gk0 = G.teams[gkTeam][0];
+      // 守门员模式对方是空门；用一个不会移动、不会扑救的哑门将跳过这段
+      const gk = (gk0 && gk0.role === 'GK') ? gk0 :
+        { pos:{x:0,z:0}, team:-1, role:'GK', saveCd:999, facing:0, velx:0, velz:0 };
       const goalX = towardPlus? HALF_W : -HALF_W;
       const dz = ball.pos.z - gk.pos.z;
       const isMyGK = gk.team === G.userTeam;
@@ -2626,7 +2751,15 @@ function updateBall(dt){
         // 双方扑救率都下降；我方低于对手，噩梦对手 100%。
         const prob = keeperSaveProbability(gk, d < close);
         if(Math.random() < prob){
-          gk.saveCd = 1.05;
+          const nightmareCatch = G.difficulty === 'nightmare' && !G.keeperMode && gk.team !== G.userTeam;
+          gk.saveCd = nightmareCatch ? 0.35 : 1.05;
+          if(nightmareCatch && Math.random() < 0.30){
+            b.vel.x=0; b.vel.y=0; b.vel.z=0;
+            b.owner=gk; gk.owns=true;
+            gk.holdT = 0.45 + Math.random()*0.25;
+            sayComment('🧤 门将出击没收！');
+            return;
+          }
           if(b.speed > 13){
             // 快球：门将大脚解围或扑向两侧
             b.owner=null; b.passTarget=null;
@@ -2818,7 +2951,8 @@ function kickoff(){
   G.kickoffPlan = plans[(Math.random()*plans.length)|0];
   G.kickoffT = 0;
   G.state='countdown'; G.stateT=1.5;
-  showBanner('⚽ 开 球！', `${TEAM_COLORS[G.userTeam].emoji} 由你带队进攻`);
+  if(G.keeperMode) showBanner('🧤 守门员模式', '小虾虾 ' + G.keeperCount + ' 人压上进攻');
+  else showBanner('⚽ 开 球！', `${TEAM_COLORS[G.userTeam].emoji} 由你带队进攻`);
   sfx('whistle');
 }
 function toPlay(){
@@ -2866,6 +3000,17 @@ function endMatch(){
   if(G.levelMode && window.__levelOnFullTime && window.__levelOnFullTime()) return;
   G.state='end';
   sfx('whistle');
+  if(G.keeperMode){
+    const gkA=G.score[0], gkB=G.score[1];
+    document.getElementById('end-title').textContent = '🧤 守门员模式 · ' + G.keeperCount + ' 人围攻';
+    document.getElementById('end-score').textContent = `${gkA} : ${gkB}`;
+    document.getElementById('end-msg').textContent = gkA > gkB ? '🎉 门将反击得手！' :
+      (gkA === gkB ? '⚖️ 守住了，打平！' : ('😮 被攻破了 '+gkB+' 球，再试一次！'));
+    document.getElementById('end-log').innerHTML = G.goalLog.length ?
+      G.goalLog.map(function(g){ return '⚽ ' + TEAM_COLORS[g.team].emoji + ' ' + TEAM_COLORS[g.team].name + (g.num? ' #'+g.num:'') + ' · 第' + g.minute + '分钟'; }).join('<br>') : '';
+    document.getElementById('end').classList.remove('hidden');
+    return;
+  }
   const a=G.score[0], b=G.score[1];
   const diff = Math.abs(a-b);
   let msg;
@@ -2889,7 +3034,9 @@ function updateClock(dt){
   if(G.state!=='play') return;
   G.clock -= dt * SEC_PER_MIN * 60;
   if(G.clock <= 0){
-    if(G.half===0){
+    if(G.keeperMode){
+      G.clock = 0; endMatch();
+    } else if(G.half===0){
       G.clock = 0; onHalfTime();
     } else {
       G.clock = 0; endMatch();
@@ -2917,18 +3064,26 @@ function startGame(){
   pendingAction = null;
   ensureAudio();
   G.rankMode = false; G.rankSubmitted = false;
+  // 守门员模式是一次性启动标记：startKeeper 置 true，这里消费掉
+  G.keeperMode = !!G._keeperLaunch;
+  G._keeperLaunch = false;
   const wantSize = G.matchSize === 3 ? 3 : 11;
+  const keeperKey = G.keeperMode ? G.keeperCount : 0;
+  const size0 = G.keeperMode ? 1 : wantSize;
+  const size1 = G.keeperMode ? G.keeperCount : wantSize;
   const kitKey = (G.kitMain||'') + '|' + (G.kitGK||'');
-  if(!G.teams[0] || G.teams[0].length !== wantSize || G._builtKit !== kitKey){
+  if(!G.teams[0] || G.teams[0].length !== size0 || !G.teams[1] || G.teams[1].length !== size1 ||
+     G._builtKit !== kitKey || G._builtKeeper !== keeperKey){
     initTeams();
-    G._builtSize = wantSize; G._builtKit = kitKey;
+    G._builtSize = wantSize; G._builtKit = kitKey; G._builtKeeper = keeperKey;
   }
   G.score=[0,0]; G.clock=45*60; G.half=0;
   G.stats={ possT:[0,0], shots:[0,0], passes:[0,0] };
   G.goalLog=[];
   G.screenMsg = null; G.lastScreenKey = null;
-  G.lastKickoff = G.userTeam;
-  G.activeIdx = wantSize===3 ? 2 : 9;
+  // 守门员模式先由小虾虾开球进攻
+  G.lastKickoff = G.keeperMode ? 1 : G.userTeam;
+  G.activeIdx = G.keeperMode ? 0 : (wantSize===3 ? 2 : 9);
   for(const arr of G.teams){
     for(const p of arr){ p.stamina=1; p.staminaCd=0; p.saveCd=0; }
   }
@@ -2947,6 +3102,7 @@ function togglePause(){
 }
 function restartMatch(){
   if(G.levelMode && window.__levelRestart){ window.__levelRestart(); return; }
+  if(G.keeperMode){ window.startKeeper(G.keeperCount); return; }
   startGame();
 }
 // 主菜单“开始比赛”走标准 11v11；3v3/关卡会自己设置 matchSize 后调用 startGame
@@ -2976,12 +3132,13 @@ function skipReplay(){ if(G.state==='replay') G.stateT = 0.001; }
 function applyDifficulty(d){
   var rank = !!G.rankMode;
   if(d==='nightmare'){
-    // 噩梦：速度/抢断/射程/逼抢全面加强；对方门将 100% 扑救；配合跑位在 updateOpponentAI 里单独加强
-    AI_SPRINT = rank ? 12.4 : 13.4;
-    AI_TACKLE_CHANCE = rank ? 0.50 : 0.68;
-    AI_PICKUP_R = rank ? 1.55 : 1.75;
+    // 噩梦：仍然比困难强，但不再用数值碾压。
+    // 目标是把 27-3 这种单向局拉回 3 球左右（排位不使用噩梦，不受影响）。
+    AI_SPRINT = rank ? 12.4 : 12.2;
+    AI_TACKLE_CHANCE = rank ? 0.50 : 0.40;
+    AI_PICKUP_R = rank ? 1.55 : 1.55;
     USER_SPRINT_BOOST = 2.25;
-    AI_SHOOT_RANGE = rank ? 18 : 22;
+    AI_SHOOT_RANGE = rank ? 18 : 13;
   } else if(d==='hard'){
     // 排位赛保留“困难”的对抗，但把对手的双人包夹/抢断/射门精度略降一档，
     // 避免比分差距被 AI 的数值碾压；普通困难模式仍是原来的强度。
@@ -2999,7 +3156,7 @@ function applyDifficulty(d){
   document.getElementById('diff-hard').classList.toggle('selD', d==='hard');
   const dn = document.getElementById('diff-nightmare');
   if(dn) dn.classList.toggle('selD', d==='nightmare');
-  sayComment(d==='nightmare'? '😈 噩梦模式：对手全力配合，传球、跑位、逼抢全部拉满，对方门将 100% 扑救！' :
+  sayComment(d==='nightmare'? '😈 噩梦模式：对手全力配合、攻防拉满，但门将不再无解，比分更接近！' :
              d==='hard'? '🔥 困难模式：对手不设进球限制，全力进攻！' :
              '😊 简单模式：对手需先完成 3 次传球才能射门，对方门将扑救率也会降低');
   sfx('btn');
@@ -3265,7 +3422,10 @@ function runFrame(dt){
   if(G.state==='countdown' && G.stateT<=0) toPlay();
   else if(G.state==='throwin' && G.stateT<=0){ finishThrowIn(); }
   else if(G.state==='goal' && G.stateT<=0){
-    G.lastKickoff = G.score[0]<G.score[1]? 0 : (G.score[1]<G.score[0]?1:G.userTeam);
+    // 守门员模式：谁丢球谁开球（用进球记录判断，避免比分相同时判错）
+    G.lastKickoff = G.keeperMode
+      ? (G.goalLog.length ? 1 - G.goalLog[G.goalLog.length-1].team : 1)
+      : (G.score[0]<G.score[1]? 0 : (G.score[1]<G.score[0]?1:G.userTeam));
     // 进球后进入慢动作回放；设置里关闭回放就直接开球
     if(G.replayFrames && G.replayFrames.length>8 && (typeof SET==='undefined' || SET.replay !== 0)){
       G.state='replay'; G.stateT=2.2; G.replayIdx=0;
@@ -3306,6 +3466,13 @@ function runFrame(dt){
     // 贴身抢断优先于 AI 传球/射门决策，保证你能从持球人脚下断球
     if(ball.owner) tryTackle(ball.owner, dt);
     updateOpponentAI(G.teams[aiTeam], dt);
+    // 守门员模式：对方全队（含门将）不许越过中线进入我方半场
+    if(G.keeperMode){
+      const atk = G.teams[1];
+      if(atk) for(const p of atk){
+        if(p.pos.x > -1.6){ p.pos.x = -1.6; if(p.velx > 0) p.velx = 0; }
+      }
+    }
     // 玩家操控
     if(activePlayer) userMove(dt);
     if(!ball.owner && ball.speed<22 && activePlayer &&
@@ -3318,7 +3485,7 @@ function runFrame(dt){
     // 刚才因为球还没到脚边而被缓冲的射门/传球，在拿球这一帧补出脚
     runPendingAction();
     // 玩家队友支援 AI
-    updateTeammateAI(G.teams[G.userTeam], dt);
+    if(!G.keeperMode) updateTeammateAI(G.teams[G.userTeam], dt);
     // 球员身体碰撞（卡位 / 挡人）
     resolveCollisions();
     // 球物理 / 计时
@@ -3565,7 +3732,8 @@ window.addEventListener('load', ()=>{
   }, {passive:false});
 })();
 </script>
-<script src="js/online.js?v=20261127stamina1"></script>
+<script src="js/rank-guard.js"></script>
+<script src="js/online.js?v=20261129rankguard1"></script>
 <script src="js/pwa.js" defer></script>
 <script>
 // ---------------- 自定义键位：只在输入层映射，不改游戏逻辑 ----------------
@@ -3789,9 +3957,10 @@ window.addEventListener('load', ()=>{
   }, true);
 })();
 
-// ================= 排位赛（纯前端榜单） =================
+// ================= 排位赛（纯前端榜单 · v2 反作弊） =================
 // 固定规则：小鱼鱼 · 困难 · 全场约 3 分钟；得分 = 进球*100 + 净胜球*10
 // 榜单跨人共享走 online.js 里的公共 MQTT retained 主题，无自建后端；中继不可达则退回本机榜。
+// v2：成绩带 HMAC 签名 + build 闸门，旧版提交/手改分/伪造 retained 包都会被 RANKGUARD 丢弃。
 (function(){
   var ID_KEY='zhuj_rank_id', NICK_KEY='zhuj_rank_nick', LOCAL_KEY='zhuj_rank_local_v1';
   var pid = '', syncing = false;
@@ -3831,6 +4000,13 @@ window.addEventListener('load', ()=>{
   function localList(){
     try { var a = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]'); return Array.isArray(a)? a : []; } catch(_){ return []; }
   }
+  // 分数只认公式：g/c 在就重算，客户端上报的 p 一律不采信
+  function entryP(x){
+    if(window.RANKGUARD && x && isFinite(+x.g) && isFinite(+x.c)){
+      return RANKGUARD.scoreOf(+x.g || 0, +x.c || 0);
+    }
+    return (x && isFinite(+x.p)) ? +x.p : 0;
+  }
   function localSave(e){
     var a = localList();
     var same = a.filter(function(x){ return x.id===e.id && x.s===e.s; })[0];
@@ -3844,7 +4020,14 @@ window.addEventListener('load', ()=>{
   function migrateLocal(){
     if(!window.RANK) return;
     var s = season(), a = localList(), changed = false;
-    a.forEach(function(x){ if(x && x.s && x.s !== s){ x.s = s; changed = true; } });
+    a.forEach(function(x){
+      if(!x) return;
+      if(x.s && x.s !== s){ x.s = s; changed = true; }
+      if(window.RANKGUARD && isFinite(+x.g) && isFinite(+x.c)){
+        var np = RANKGUARD.scoreOf(+x.g, +x.c);
+        if(+x.p !== np){ x.p = np; changed = true; }
+      }
+    });
     if(changed){ try{ localStorage.setItem(LOCAL_KEY, JSON.stringify(a)); }catch(_){} }
   }
   function isMe(x){ return !!(x && ((x.ids && x.ids.indexOf(pid) >= 0) || x.id === pid)); }
@@ -3852,8 +4035,9 @@ window.addEventListener('load', ()=>{
   function merge(remote){
     var arr = [];
     function add(x){
-      if(!x || !x.id || typeof x.p !== 'number' || !isFinite(x.p)) return;
-      arr.push({ id:x.id, n:x.n, p:x.p, g:+x.g||0, c:+x.c||0, s:x.s, t:+x.t||0 });
+      if(!x || !x.id) return;
+      var p = entryP(x);
+      arr.push({ id:x.id, n:x.n, p:p, g:+x.g||0, c:+x.c||0, s:x.s, t:+x.t||0 });
     }
     localList().forEach(function(x){ if(x && x.s === season()) add(x); });
     (remote||[]).forEach(add);
@@ -3938,13 +4122,14 @@ window.addEventListener('load', ()=>{
     var lb = localList().filter(function(x){ return x && x.id === pid && x.s === s; })[0];
     if(!lb) return;
     var rb = null;
-    (remote||[]).forEach(function(x){ if(x && x.id === pid && (!rb || x.p > rb.p)) rb = x; });
-    if(rb && rb.p >= lb.p) return;
+    (remote||[]).forEach(function(x){ if(x && x.id === pid && (!rb || entryP(x) > entryP(rb))) rb = x; });
+    if(rb && entryP(rb) >= entryP(lb)) return;
     syncing = true;
     msg('正在同步本机最高分…');
     RANK.submit(lb).then(function(ok){
       syncing = false;
-      msg(ok ? ('本机最高分已同步上榜 · ' + lb.p + ' 分') : '本机最高分暂未同步（公共中继连不上）', !ok);
+      localSave(lb);
+      msg(ok ? ('本机最高分已同步上榜 · ' + entryP(lb) + ' 分') : '本机最高分暂未同步（公共中继连不上）', !ok);
     });
   }
 
@@ -3954,9 +4139,10 @@ window.addEventListener('load', ()=>{
     var s = season();
     var lb = localList().filter(function(x){ return x && x.id === pid && x.s === s; })[0];
     if(!lb){ msg('本机还没有本赛季成绩，先打一场排位', true); return; }
-    msg('正在上传本机最高分 ' + lb.p + ' 分…');
+    msg('正在上传本机最高分 ' + entryP(lb) + ' 分…');
     RANK.submit(lb).then(function(ok){
-      msg(ok ? ('已上传 · ' + lb.p + ' 分，稍后刷新可见') : '上传失败（公共中继连不上）', !ok);
+      localSave(lb);
+      msg(ok ? ('已上传 · ' + entryP(lb) + ' 分，稍后刷新可见') : '上传失败（公共中继连不上）', !ok);
       if(ok) setTimeout(window.rankRefresh, 500);
     });
   };
@@ -3972,6 +4158,12 @@ window.addEventListener('load', ()=>{
     });
   };
 
+  function matchFp(g, c){
+    if(!window.RANKGUARD) return 'nofp';
+    var tail = (G.goalLog||[]).map(function(x){ return (x.team|0)+':'+(x.minute||0); }).join(',');
+    return RANKGUARD.fp(tail + '|' + g + '-' + c + '|' + Math.round(G.time||0));
+  }
+
   window.rankBegin = function(){
     var nick = nickname();
     window.closeRank();
@@ -3984,7 +4176,9 @@ window.addEventListener('load', ()=>{
     window.startGame();
     G.rankMode = true;
     G.rankSubmitted = false;
-    setDifficulty('hard');          // 此时 rank 已为 true，按排位配平对手
+    G.rankNonce = window.RANKGUARD ? RANKGUARD.nonce() : '';
+    // 排位配平：对手略降、补强我方防守 AI（保持原规则不变）
+    setDifficulty('hard');
     if(typeof sayComment === 'function') sayComment('🏅 排位赛开始：小鱼鱼 vs 小虾虾（排位配平）');
   };
 
@@ -3993,13 +4187,25 @@ window.addEventListener('load', ()=>{
     if(G.state === 'menu'){ G.rankMode = false; return; }
     if(G.state !== 'end' || G.rankSubmitted) return;
     G.rankSubmitted = true;
-    var g = G.score[0], c = G.score[1];
-    var pts = Math.min(30, g) * 100 + Math.max(0, g-c) * 10;
+    // 进球/失球从本场进球记录统计，不直接信任可被改写的 G.score
+    var goals = G.goalLog || [];
+    var g = goals.filter(function(x){ return x.team === 0; }).length;
+    var c = goals.filter(function(x){ return x.team === 1; }).length;
+    if((g + c) === 0 && (G.score[0] + G.score[1]) > 0){ g = G.score[0]; c = G.score[1]; }
+    var pts = window.RANKGUARD ? RANKGUARD.scoreOf(g, c) : (Math.min(30, g) * 100 + Math.max(0, g-c) * 10);
     var prev = localList().filter(function(x){ return x && x.id === pid && x.s === season(); })[0];
-    var entry = { id: pid, n: nickname(), p: pts, g: g, c: c, s: season(), t: Date.now() };
+    var entry = {
+      id: pid, n: nickname(), p: pts, g: g, c: c, s: season(), t: Date.now(),
+      v: window.RANKGUARD ? RANKGUARD.VER : 0,
+      b: window.RANKGUARD ? RANKGUARD.BUILD : 0,
+      x: G.rankNonce || (window.RANKGUARD ? RANKGUARD.nonce() : ''),
+      f: matchFp(g, c)
+    };
     // 同一个人打多场：榜上永远保留最高分，低分场次不覆盖
-    if(prev && prev.p > entry.p) entry = { id: pid, n: entry.n, p: prev.p, g: prev.g, c: prev.c, s: entry.s, t: Date.now() };
-    localSave(entry);
+    if(prev && entryP(prev) > entry.p){
+      entry = { id: pid, n: entry.n, p: entryP(prev), g: +prev.g||0, c: +prev.c||0, s: entry.s, t: Date.now(),
+                v: entry.v, b: entry.b, x: entry.x, f: entry.f };
+    }
     var rb = el('btn-rank-end'); if(rb) rb.classList.remove('hidden');
     var log = el('end-log');
     if(log){
@@ -4007,15 +4213,90 @@ window.addEventListener('load', ()=>{
         ' 分（进球 ' + g + ' · 失球 ' + c + '）' + (entry.p > pts ? ' · 最高 ' + entry.p + ' 分' : '') + '</div>' + log.innerHTML;
     }
     msg('正在上传成绩…');
-    if(window.RANK){
-      RANK.submit(entry).then(function(ok){
-        msg(ok ? ('已上榜 · 本赛季 '+entry.s+' · '+entry.p+' 分')
-               : ('公共中继未连通，成绩已存本机 · '+entry.p+' 分'), !ok);
+    var go = function(){
+      localSave(entry);
+      if(window.RANK){
+        RANK.submit(entry).then(function(ok){
+          localSave(entry);
+          msg(ok ? ('已上榜 · 本赛季 '+entry.s+' · '+entry.p+' 分')
+                 : ('公共中继未连通，成绩已存本机 · '+entry.p+' 分'), !ok);
+        });
+      } else {
+        msg('联机模块未加载，成绩已存本机 · '+pts+' 分', true);
+      }
+    };
+    if(window.RANKGUARD){
+      RANKGUARD.seal(entry).then(function(sealed){
+        ['v','b','p','g','c','s','t','x','f','sig'].forEach(function(k){ entry[k] = sealed[k]; });
+        go();
+      }).catch(function(){
+        msg('成绩签名失败，已存本机', true);
+        localSave(entry);
       });
     } else {
-      msg('联机模块未加载，成绩已存本机 · '+pts+' 分', true);
+      go();
     }
   }, 400);
+})();
+// ================= 守门员模式（你当门将 · 3 人 / 5 人半场围攻） =================
+// 玩法：玩家只操控小鱼鱼门将；小虾虾 3/5 名进攻球员全部压在我方半场进攻。
+// 门将可以出击抢断/解围；断球后对面是空门，可以直接远射得分。
+// 阵容页独立放在 keeper.html，也可从主菜单「🧤 守门员」进入。
+(function(){
+  var ROLE = {GK:'门将', DF:'后卫', MF:'中场', ST:'前锋'};
+  function roleName(r){ return ROLE[r] || r; }
+  function rows(spec, tag, emoji){
+    return spec.map(function(s, i){
+      return '<div class="kp-row"><span class="kp-no">'+emoji+' '+(i+1)+'</span>'+
+        '<span class="kp-role">'+roleName(s.role)+'</span><span class="kp-tag">'+tag+'</span></div>';
+    }).join('');
+  }
+  function renderKeeperSquads(){
+    var box = document.getElementById('keeper-squads');
+    if(!box) return;
+    var me = [{ x:-47.5, z:0, role:'GK' }];
+    box.innerHTML = [3,5].map(function(n){
+      return '<div class="kp-card"><div class="kp-title">🧤 '+n+' 人围攻</div>'+
+        '<div class="kp-cols">'+
+          '<div><div class="kp-head" style="color:#7fd4ff">🐟 小鱼鱼 · 你</div>'+rows(me, '门将', '🐟')+'</div>'+
+          '<div><div class="kp-head" style="color:#ff9d9d">🦐 小虾虾 · 进攻</div>'+rows(KEEPER_ATTACKERS[n], '进攻', '🦐')+'</div>'+
+        '</div>'+
+        '<button class="on-btn primary" style="width:100%;margin-top:10px" onclick="startKeeper('+n+')">开始 '+n+' 人模式</button>'+
+      '</div>';
+    }).join('');
+  }
+  window.openKeeper = function(){
+    renderKeeperSquads();
+    var p = document.getElementById('keeper-panel');
+    if(p) p.classList.remove('hidden');
+  };
+  window.closeKeeper = function(){
+    var p = document.getElementById('keeper-panel');
+    if(p) p.classList.add('hidden');
+  };
+  window.startKeeper = function(n){
+    n = (+n === 3) ? 3 : 5;
+    G.levelMode = false; G.levelConfig = null;
+    G.levelDisableCode = null; G.levelDisableAction = null;
+    G.rankMode = false; G.rankSubmitted = false;
+    // 守门员模式固定玩家当小鱼鱼门将（side 0，-x 球门）
+    if(typeof selectTeam === 'function') selectTeam(0);
+    G.matchSize = n; G.matchMode = 'keeper';
+    G.keeperCount = n; G.keeperMode = true; G._keeperLaunch = true;
+    var kp = document.getElementById('keeper-panel'); if(kp) kp.classList.add('hidden');
+    // startGame 会按「1 个门将 vs n 个进攻球员」重建两队
+    startGame();
+    G.rankMode = false; G.rankSubmitted = false;
+    if(typeof sayComment === 'function') sayComment('🧤 守门员模式：你当门将，小虾虾 '+n+' 人压上进攻');
+  };
+  // 从 keeper.html 点「开始」跳转过来：index.html?keeper=3 / ?keeper=5
+  try{
+    var m = /[?&]keeper=(\d+)/.exec(location.search);
+    if(m){
+      var n = (+m[1] === 3) ? 3 : 5;
+      setTimeout(function(){ window.startKeeper(n); }, 350);
+    }
+  }catch(_){}
 })();
 </script>
 <script>
