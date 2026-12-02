@@ -1,7 +1,6 @@
-/* 鱼虾足球游戏大战 PWA 安装入口与服务注册 */
+/* 鱼虾足球游戏大战：离线提示与 Service Worker 注册
+   商店版本不提供应用内安装入口，安装统一通过 Microsoft Store。 */
 (function () {
-  var installPrompt = null;
-  var installBtn = null;
   var offlineTip = null;
 
   function updateOfflineTip() {
@@ -30,57 +29,10 @@
     updateOfflineTip();
   }
 
-  function isStandalone() {
-    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
-      window.navigator.standalone === true;
-  }
-
-  function showInstallButton() {
-    if (!installBtn) return;
-    if (isStandalone() || !installPrompt) return;
-    installBtn.style.display = 'inline-block';
-  }
-
-  function hideInstallButton() {
-    if (installBtn) installBtn.style.display = 'none';
-  }
-
   function initialize() {
     ensureOfflineTip();
     window.addEventListener('online', updateOfflineTip);
     window.addEventListener('offline', updateOfflineTip);
-
-    installBtn = document.getElementById('btn-install');
-    if (installBtn) {
-      installBtn.addEventListener('click', async function () {
-        if (!installPrompt) {
-          return;
-        }
-        try {
-          installPrompt.prompt();
-          var choice = await installPrompt.userChoice;
-          if (choice && choice.outcome === 'accepted') {
-            hideInstallButton();
-          }
-          installPrompt = null;
-        } catch (e) {
-          /* 浏览器可能取消了安装；保持按钮可再次尝试 */
-        }
-      });
-    }
-
-    window.addEventListener('beforeinstallprompt', function (event) {
-      event.preventDefault();
-      installPrompt = event;
-      showInstallButton();
-    });
-
-    window.addEventListener('appinstalled', function () {
-      installPrompt = null;
-      hideInstallButton();
-    });
-
-    if (isStandalone()) hideInstallButton();
   }
 
   if (document.readyState === 'loading') {

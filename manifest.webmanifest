@@ -2,7 +2,7 @@
   "id": "./index.html",
   "name": "鱼虾足球游戏大战",
   "short_name": "鱼虾足球游戏大战",
-  "version": "0.8.0",
+  "version": "1.0.0",
   "description": "鱼虾足球游戏大战（zhuj杯）：非官方独立 3D 足球游戏，支持 11v11、3v3、联机、排位与 100 关挑战。",
   "lang": "zh-CN",
   "dir": "ltr",

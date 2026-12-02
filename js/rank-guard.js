@@ -9,12 +9,14 @@
  *   5) 主题最后一段必须等于玩家 ID，防止往别人的主题里塞假成绩。
  *
  * 说明：纯前端 + 公共 MQTT 没有服务器私钥，无法做到密码学意义上的绝对防伪造；
- * 但旧版、改包、手改 localStorage、直接向中继 publish 假 JSON 这几类都会被丢弃。
+ * 旧版、改包、手改 localStorage、直接向中继 publish 假 JSON 这几类都会被丢弃。
+ * 真正要挡住“改客户端后重新签名”，需要把 SERVER_URL 指向 server/ 里的
+ * Cloudflare Worker；私钥只放服务端环境变量，客户端只留公钥验签。
  */
 (function(){
   'use strict';
 
-  var BUILD = 2026112901;
+  var BUILD = 2026120101;
   var MIN_BUILD = 2026112901;
   var VER = 2;
   var NS = 'zhujcup2026/r2/';
@@ -22,6 +24,16 @@
   // 2026-11-29 00:00:00 +08:00
   var CUTOFF = 1795881600000;
   var MAX_PAYLOAD = 1200;
+  // 可选的服务端签名。留空时退回本地 HMAC；填上 Cloudflare Worker 地址后，
+  // 新成绩必须带服务端 ECDSA 签名，改客户端代码也伪造不了（私钥只在服务端）。
+  var SERVER_URL = '';
+  var SERVER_BUILD = 2026120101;
+  var SERVER_PUBKEY = {
+    kty: 'EC',
+    crv: 'P-256',
+    x: 'ez45AVFji7biczYZBG3Un5AU6Fohs2Wu0Txvg_KHx4A',
+    y: 'nwZwdmQu026OD2topCxkPC6GeKo6949_BMDqvQEaKWc'
+  };
 
   // 密钥分片（Base64），运行时拼接，避免整串明文出现在源码里
   var K1 = 'ZJOs3AaMhda3IisdBwXwK';
@@ -58,6 +70,39 @@
   }
   function canon(e){
     return ['v'+VER, e.s, e.id, e.n, e.p, e.g, e.c, e.t, e.b, e.x, e.f].join('\u0001');
+  }
+  function b64buf(b64){
+    var bin = atob(String(b64 || ''));
+    var out = new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) out[i] = bin.charCodeAt(i);
+    return out.buffer;
+  }
+  function verifyServerSig(o, srv){
+    var st = subtle();
+    if(!st || !srv) return Promise.resolve(false);
+    return st.importKey('jwk', SERVER_PUBKEY, {name:'ECDSA', namedCurve:'P-256'}, false, ['verify'])
+      .then(function(k){
+        return st.verify({name:'ECDSA', hash:'SHA-256'}, k, b64buf(srv), ENC.encode(canon(o)));
+      }).catch(function(){ return false; });
+  }
+  function serverSign(o){
+    if(!SERVER_URL) return Promise.resolve(o);
+    var url = String(SERVER_URL).replace(/\/+$/, '') + '/sign';
+    return fetch(url, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({entry:o})
+    }).then(function(r){
+      if(!r.ok) throw new Error('server-sign-' + r.status);
+      return r.json();
+    }).then(function(j){
+      if(!j || !j.srv) throw new Error('server-sign-empty');
+      return verifyServerSig(o, j.srv).then(function(ok){
+        if(!ok) throw new Error('server-sign-bad');
+        o.srv = String(j.srv);
+        return o;
+      });
+    });
   }
   function scoreOf(g, c){
     g = Math.max(0, Math.min(99, Math.round(+g || 0)));
@@ -99,6 +144,7 @@
       b: Math.round(+e.b || 0),
       x: String(e.x || ''),
       f: String(e.f || ''),
+      srv: String(e.srv || ''),
       sig: String(e.sig || '')
     };
     if(o.v === VER){
@@ -145,7 +191,7 @@
     o.p = scoreOf(o.g, o.c);
     return hmac(canon(o)).then(function(sig){
       o.sig = sig;
-      return o;
+      return serverSign(o);
     });
   }
   function verify(o){
@@ -155,7 +201,11 @@
       var a = String(sig), b = String(o.sig), diff = 0;
       if(a.length !== b.length) return false;
       for(var i=0;i<a.length;i++) diff |= (a.charCodeAt(i) ^ b.charCodeAt(i));
-      return diff === 0;
+      if(diff !== 0) return false;
+      if(o.srv) return verifyServerSig(o, o.srv);
+      // 配了服务端后，新版本成绩必须带 srv；旧版本（b < SERVER_BUILD）仍按 HMAC 兼容。
+      if(SERVER_URL && o.b >= SERVER_BUILD) return false;
+      return true;
     }).catch(function(){ return false; });
   }
   function accept(raw){
@@ -180,11 +230,20 @@
   function legacyTopicFor(id, season){
     return LEGACY_NS + String(season || new Date().getFullYear()) + '/' + String(id);
   }
+  // 仅用于本地测试/部署切换：设置签名服务地址和公钥。
+  function setServerConfig(cfg){
+    cfg = cfg || {};
+    if(typeof cfg.url === 'string') SERVER_URL = cfg.url;
+    if(cfg.pubkey && typeof cfg.pubkey === 'object') SERVER_PUBKEY = cfg.pubkey;
+    if(cfg.build) SERVER_BUILD = Math.round(+cfg.build) || SERVER_BUILD;
+  }
 
   window.RANKGUARD = {
     BUILD: BUILD,
     MIN_BUILD: MIN_BUILD,
     VER: VER,
+    SERVER_URL: SERVER_URL,
+    SERVER_BUILD: SERVER_BUILD,
     NS: NS,
     LEGACY_NS: LEGACY_NS,
     CUTOFF: CUTOFF,
@@ -192,6 +251,9 @@
     scoreOf: scoreOf,
     seal: seal,
     verify: verify,
+    serverSign: serverSign,
+    verifyServerSig: verifyServerSig,
+    setServerConfig: setServerConfig,
     accept: accept,
     acceptList: acceptList,
     normalize: normalize,
