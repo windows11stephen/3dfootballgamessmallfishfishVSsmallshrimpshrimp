@@ -25,6 +25,18 @@
   ],
   "icons": [
     {
+      "src": "icons/icon-1024-opaque.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-1024-opaque.jpg",
+      "sizes": "1024x1024",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
       "src": "icons/icon-72-noface.png",
       "sizes": "72x72",
       "type": "image/png",
@@ -56,6 +68,12 @@
     },
     {
       "src": "icons/icon-512-noface.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512-opaque.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
