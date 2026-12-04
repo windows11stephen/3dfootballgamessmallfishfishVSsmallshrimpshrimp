@@ -67,13 +67,14 @@
 <div class="wrap">
   <div class="top">
     <h1>🏅 鱼虾足球游戏大战 · 排位赛总榜</h1>
-    <span class="season-badge" id="seasonBadge">2026 赛季</span>
+    <span class="season-badge" id="seasonBadge">2027 新赛季</span>
   </div>
   <div class="sub">所有玩家的最高成绩按总分从高到低排列。同一昵称或同一玩家 ID 多场成绩自动合并，只保留最高分；前三名单独展示。</div>
   <div class="toolbar">
     <button class="primary" id="refreshBtn">🔄 刷新总榜</button>
     <select id="seasonSelect" title="赛季">
-      <option value="2026">2026 赛季</option>
+      <option value="2027">2027 新赛季</option>
+      <option value="2026">2026 老赛季</option>
       <option value="all">全部赛季</option>
     </select>
     <input id="q" placeholder="搜索昵称…" style="width:170px">
@@ -114,8 +115,9 @@
     'wss://test.mosquitto.org:8081/mqtt',
     'wss://broker.mqttdashboard.com:8000/mqtt'
   ];
-  var currentSeason = String(new Date().getFullYear());
-  var seasonMode = '2026';
+  var currentSeason = '2027';
+  var oldSeason = '2026';
+  var seasonMode = '2027';
   var entries = {};
   var rawList = [];
   var clients = [];
@@ -225,10 +227,10 @@
     var ss=String(o.s||currentSeason);
     if(!/^\d{4}$/.test(ss)){
       var ym=/^(\d{4})/.exec(ss);
-      ss=ym?ym[1]:currentSeason;
+      ss=ym?ym[1]:oldSeason;
     }
     o.s=ss;
-    if(seasonMode!=='all' && o.s!==currentSeason) return;
+    if(seasonMode!=='all' && o.s!==seasonMode) return;
     rawList.push(o);
   }
   function readLocal(){
@@ -312,10 +314,11 @@
     if(refreshing) return;
     refreshing=true; entries={}; rawList=[]; closeAll(); readLocal();
     // 主题格式：zhujcup2026/rank/<赛季>/<玩家ID>
-    // 当前赛季只订阅本季；全部赛季用 + 通配赛季段。
+    // 当前赛季只订阅本季；选老赛季只订 2026；全部赛季用 + 通配赛季段。
+    var targetSeason = seasonMode === 'all' ? null : seasonMode;
     var filters = [
-      NS2 + (seasonMode==='all' ? '+/+' : (currentSeason + '/+')),
-      NS_LEGACY + (seasonMode==='all' ? '+/+' : (currentSeason + '/+'))
+      NS2 + (targetSeason ? (targetSeason + '/+') : '+/+'),
+      NS_LEGACY + (targetSeason ? (targetSeason + '/+') : '+/+')
     ];
     var got=0;
     status('正在连接公共中继…');
@@ -357,7 +360,7 @@
   }
 
   $('refreshBtn').onclick=refresh;
-  $('seasonSelect').onchange=function(){ seasonMode=this.value; $('seasonBadge').textContent=(seasonMode==='all'?'全部赛季':seasonMode+' 赛季'); refresh(); };
+  $('seasonSelect').onchange=function(){ seasonMode=this.value; $('seasonBadge').textContent=(seasonMode==='all'?'全部赛季':(seasonMode==='2026'?'2026 老赛季':'2027 新赛季')); refresh(); };
   $('q').oninput=function(){ render(); };
   window.addEventListener('beforeunload',closeAll);
   refresh();

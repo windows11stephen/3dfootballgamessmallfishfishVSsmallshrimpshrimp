@@ -55,13 +55,13 @@
       "purpose": "any"
     },
     {
-      "src": "icons/icon-512-noface.png",
+      "src": "icons/icon-512-noface.png?v=1.0.0-r2",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/icon-512-maskable-noface.png",
+      "src": "icons/icon-512-maskable-noface.png?v=1.0.0-r2",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

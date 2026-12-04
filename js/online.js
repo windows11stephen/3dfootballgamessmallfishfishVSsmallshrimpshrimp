@@ -1509,8 +1509,10 @@
     'ws://test.mosquitto.org:8080/mqtt'
   ].filter(function(u){ return location.protocol !== 'https:' || u.indexOf('wss://') === 0; });
 
+  // 2026 赛季已归档为老赛季；从本次更新开始，新成绩全部写入 2027 赛季。
+  // 主题命名空间仍保留 zhujcup2026，中间赛季段不同，旧 retain 不会被覆盖。
   function seasonKey(){
-    return String(new Date().getFullYear());
+    return '2027';
   }
 
   // 只做「结构解析」，分数/签名校验交给 RANKGUARD；主题和内容对不上直接丢弃

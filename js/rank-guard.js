@@ -16,7 +16,7 @@
 (function(){
   'use strict';
 
-  var BUILD = 2026120101;
+  var BUILD = 2026120301;
   var MIN_BUILD = 2026112901;
   var VER = 2;
   var NS = 'zhujcup2026/r2/';
@@ -27,7 +27,7 @@
   // 可选的服务端签名。留空时退回本地 HMAC；填上 Cloudflare Worker 地址后，
   // 新成绩必须带服务端 ECDSA 签名，改客户端代码也伪造不了（私钥只在服务端）。
   var SERVER_URL = '';
-  var SERVER_BUILD = 2026120101;
+  var SERVER_BUILD = 2026120301;
   var SERVER_PUBKEY = {
     kty: 'EC',
     crv: 'P-256',
