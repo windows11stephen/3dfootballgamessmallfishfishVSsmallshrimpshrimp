@@ -132,6 +132,8 @@
       var ym = /^(\d{4})/.exec(s);
       s = ym ? ym[1] : String(new Date().getFullYear());
     }
+    // 2027 正赛进球数封顶 30，超过的一律视为旧版/改包数据。
+    if(s === '2027' && g > 30) return null;
     var o = {
       id: id,
       n: cleanNick(e.n),

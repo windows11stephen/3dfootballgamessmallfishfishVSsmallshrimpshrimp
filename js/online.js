@@ -1491,12 +1491,17 @@
       remote: NET.remote ? [NET.remote.team, NET.remote.idx, r1(NET.remote.pos.x), r1(NET.remote.pos.z)] : null
     };
   };
-  // ---------------- 排位赛榜单（v2 · 签名校验 · 旧榜迁移） ----------------
-  // 新主题：zhujcup2026/r2/<赛季>/<玩家ID>，每人一条 retained。
-  // 只有 RANKGUARD 验签通过的成绩才会被读取/写入；旧主题只用于历史成绩迁移。
-  var RANK_NS = (window.RANKGUARD && window.RANKGUARD.NS) || (NS + 'r2/');
-  var RANK_LEGACY_NS = (window.RANKGUARD && window.RANKGUARD.LEGACY_NS) || (NS + 'rank/');
-  var RANK_MAX_PAYLOAD = (window.RANKGUARD && window.RANKGUARD.MAX_PAYLOAD) || 1200;
+  // ---------------- 排位赛榜单（纯前端 · retained 公共主题） ----------------
+  // 每人一条 retained 主题 zhujcup2026/rank/<赛季>/<玩家ID>，榜单页用 + 通配一次性收齐。
+  // 不依赖自建后端；公共中继不可达时前端只看本机成绩。
+  var RANK_NS = NS + 'rank/';
+  var RANK_LEGACY_NS = NS + 'r2/';
+  // 与主游戏排位共用同一个本机玩家 ID；守门排位也用它合并最高成绩
+  var RANK_ID_KEY = 'zhuj_rank_id', rankPid = '';
+  try{
+    rankPid = localStorage.getItem(RANK_ID_KEY) || '';
+    if(!rankPid){ rankPid = 'p' + Math.random().toString(36).slice(2,10); localStorage.setItem(RANK_ID_KEY, rankPid); }
+  }catch(_){ rankPid = 'p' + Math.random().toString(36).slice(2,10); }
   // 榜单多路备份：任意一路连得上就能看榜、上榜，避免被单一中继限流卡死
   var RANK_BROKERS = [
     'wss://broker.hivemq.com:8884/mqtt',
@@ -1509,100 +1514,115 @@
     'ws://test.mosquitto.org:8080/mqtt'
   ].filter(function(u){ return location.protocol !== 'https:' || u.indexOf('wss://') === 0; });
 
-  // 2026 赛季已归档为老赛季；从本次更新开始，新成绩全部写入 2027 赛季。
-  // 主题命名空间仍保留 zhujcup2026，中间赛季段不同，旧 retain 不会被覆盖。
+  // 2027 新赛季：新成绩写入 2027；2026 老赛季仅按导入规则进入榜单。
   function seasonKey(){
     return '2027';
   }
 
-  // 只做「结构解析」，分数/签名校验交给 RANKGUARD；主题和内容对不上直接丢弃
   function rankParse(topic, payload){
     try {
-      if(typeof payload !== 'string' || payload.length > RANK_MAX_PAYLOAD) return null;
       var o = JSON.parse(payload);
-      if(!o || typeof o !== 'object' || !o.id) return null;
-      var seg = String(topic || '').split('/');
-      if(seg[seg.length - 1] !== String(o.id)) return null;
+      if(!o || !o.id || typeof o.p !== 'number' || !isFinite(o.p)) return null;
+      o.p = Math.max(0, Math.min(9999, Math.round(o.p)));
+      o.g = Math.max(0, Math.min(99, +o.g || 0));
+      o.c = Math.max(0, Math.min(99, +o.c || 0));
+      o.n = String(o.n || '匿名').slice(0, 10);
+      o.t = +o.t || 0;
+      // 没有时间戳的成绩来自老版本/旧协议，无法核对场次，直接拒收。
+      if(!o.t) return null;
+      o.s = String(o.s || seasonKey());
+      // 分数不信任上传值，一律按「进球×100 + 净胜球×10」重算。
+      o.p = Math.min(30, o.g) * 100 + Math.max(0, o.g - o.c) * 10;
+      // 2027 正赛只认当前签名协议，且进球数封顶 30；老版本/改包/手填成绩直接丢弃。
+      if(o.s === '2027'){
+        if(o.v !== 2 || !o.sig || +o.g > 30) return null;
+      }
       return o;
     } catch(_){ return null; }
   }
 
-  function publishRank(mq, topic, entry){
-    try{ mq.publish(topic, JSON.stringify(entry), true); }catch(_){}
-    // retained 主题在部分公共中继上偶发丢包，稍后补一次
-    setTimeout(function(){ try{ mq.publish(topic, JSON.stringify(entry), true); }catch(_){} }, 320);
-  }
-
   window.RANK = {
+    id: rankPid,
     season: seasonKey,
     submit: function(entry){
+      // 所有上传必须先过签名层；调用方漏签时这里补签，不能把裸 JSON 发上公共榜。
+      if(window.RANKGUARD && !(entry && entry.v === 2 && entry.sig)){
+        return Promise.resolve().then(function(){
+          return window.RANKGUARD.seal(entry);
+        }).then(function(sealed){
+          return window.RANK.submit(sealed);
+        }, function(){ return false; });
+      }
       return new Promise(function(resolve){
-        if(!window.RANKGUARD){ resolve(false); return; }
-        window.RANKGUARD.seal(entry).then(function(sealed){
-          if(!sealed){ resolve(false); return; }
-          // 把签名写回调用方的对象，方便本机缓存一起保存
-          ['v','b','p','g','c','s','t','x','f','sig'].forEach(function(k){ entry[k] = sealed[k]; });
-          var season = sealed.s || seasonKey();
-          var topic = RANK_NS + season + '/' + sealed.id;
-          var done = false;
-          var finish = function(ok){ if(done) return; done = true; resolve(ok); };
-          RANK_BROKERS.forEach(function(url){
-            var mq = new MiniMQTT(url, 'zhujr_' + Math.random().toString(36).slice(2, 8));
-            mq.connect(5000).then(function(){
-              var decided = false, seen = null;
-              var decide = function(){
-                if(decided) return; decided = true;
-                // 同一玩家已有更高分 → 不拿这次的低分去覆盖
-                var keep = seen && (seen.p > sealed.p || (seen.p === sealed.p && (+seen.g||0) >= sealed.g));
-                if(!keep) publishRank(mq, topic, sealed);
-                setTimeout(function(){ try{ mq.close(); }catch(_){} }, 900);
-                finish(true);
-              };
-              mq.onmsg = function(t, payload){
-                if(t !== topic) return;
-                var o = rankParse(t, payload);
-                if(o) seen = o;
-                decide();
-              };
-              try{ mq.subscribe(topic); }catch(_){}
-              setTimeout(decide, 1200);
-            }).catch(function(){ try{ mq.close(); }catch(_){} });
-          });
-          setTimeout(function(){ finish(false); }, 7500);
-        }).catch(function(){ resolve(false); });
+        var season = entry.s || seasonKey();
+        // 新协议签名成绩写 r2 主题；旧版/未签名历史仍留在 rank 主题。
+        var topic = (window.RANKGUARD && entry.v === 2 && entry.sig)
+          ? (RANK_LEGACY_NS + season + '/' + entry.id)
+          : (RANK_NS + season + '/' + entry.id);
+        var done = false;
+        var finish = function(ok){ if(done) return; done = true; resolve(ok); };
+        RANK_BROKERS.forEach(function(url){
+          var mq = new MiniMQTT(url, 'zhujr_' + Math.random().toString(36).slice(2, 8));
+          mq.connect(5000).then(function(){
+            var decided = false, seen = null;
+            var decide = function(){
+              if(decided) return; decided = true;
+              // 同一玩家已有更高分 → 不拿这次的低分去覆盖，最高分留在榜上
+              var keep = seen && (seen.p > entry.p || (seen.p === entry.p && seen.g >= (+entry.g||0)));
+              if(!keep){
+                try{ mq.publish(topic, JSON.stringify(entry), true); }catch(_){}
+                // retained 主题在部分公共中继上偶发丢包，稍后再补一次，题目/内容相同不会产生重复成绩
+                setTimeout(function(){ try{ mq.publish(topic, JSON.stringify(entry), true); }catch(_){} }, 300);
+              }
+              setTimeout(function(){ try{ mq.close(); }catch(_){} }, 900);
+              finish(true);
+            };
+            mq.onmsg = function(t, payload){
+              if(t !== topic) return;
+              var o = rankParse(t, payload);
+              if(o && o.id === entry.id && (!seen || o.p > seen.p)) seen = o;
+              decide();
+            };
+            try{ mq.subscribe(topic); }catch(_){}
+            setTimeout(decide, 1200);
+          }).catch(function(){ try{ mq.close(); }catch(_){} });
+        });
+        setTimeout(function(){ finish(false); }, 7500);
       });
     },
     fetch: function(season, cb){
       season = season || seasonKey();
-      if(!window.RANKGUARD){ cb(null); return; }
-      var rawList = [], mqs = [], started = false, closed = false;
-      var closeAll = function(){ mqs.forEach(function(m){ try{ m.close(); }catch(_){} }); };
+      var got = {}, imports = {}, mqs = [], started = false, closed = false;
       var finish = function(none){
         if(closed) return; closed = true;
-        var migMq = mqs[0];
-        window.RANKGUARD.acceptList(rawList).then(function(ok){
-          var best = {};
-          ok.forEach(function(x){
-            var e = x.e;
-            var cur = best[e.id];
-            if(!cur || e.p > cur.p || (e.p === cur.p && e.g > cur.g)) best[e.id] = e;
+        // 2027 新赛季：2026 老赛季中「进球数 < 30」的最高分导入。
+        // 已有 2027 成绩的玩家不覆盖（Smf 的 30-0 保持不变）。
+        if(season === '2027'){
+          Object.keys(imports).forEach(function(id){
+            if(!got[id]){
+              var x = imports[id];
+              got[id] = { id:x.id, n:x.n, p:x.p, g:x.g, c:x.c, s:'2027', t:x.t, imp:1 };
+            }
           });
-          var out = Object.keys(best).map(function(k){ return best[k]; });
-          cb((none && !out.length) ? null : out);
-          // 旧榜历史成绩：按 g/c 重算总分 → 重新签名 → 写入新主题（不删除旧记录）
-          if(migMq){
-            ok.filter(function(x){ return x.kind === 'legacy'; }).slice(0, 80).forEach(function(x){
-              window.RANKGUARD.seal(x.e).then(function(sealed){
-                publishRank(migMq, RANK_NS + (sealed.s || season) + '/' + sealed.id, sealed);
-              }).catch(function(){});
-            });
-          }
-          setTimeout(closeAll, 1600);
-        }).catch(function(){ cb(none ? null : []); closeAll(); });
+        }
+        mqs.forEach(function(m){ try{ m.close(); }catch(_){} });
+        cb(none ? null : Object.keys(got).map(function(k){ return got[k]; }));
       };
       var startWindow = function(){
         if(started) return; started = true;
-        setTimeout(function(){ finish(false); }, 4000);
+        setTimeout(function(){ finish(false); }, 5200);
+      };
+      var acceptCurrent = function(o){
+        if(!o) return;
+        if(season === '2027' && o.s === season && window.RANKGUARD){
+          window.RANKGUARD.accept(o).then(function(r){
+            if(!r) return;
+            var e = r.e || o;
+            if(!got[e.id] || e.p > got[e.id].p) got[e.id] = e;
+          });
+          return;
+        }
+        if(o.s === season && (!got[o.id] || o.p > got[o.id].p)) got[o.id] = o;
       };
       RANK_BROKERS.forEach(function(url){
         var mq = new MiniMQTT(url, 'zhujr_' + Math.random().toString(36).slice(2, 8));
@@ -1612,13 +1632,108 @@
           mq.onmsg = function(topic, payload){
             var o = rankParse(topic, payload);
             if(!o) return;
-            var s = String(o.s || season);
-            if(s !== season) return;
-            rawList.push(o);
+            if(o.s === season){
+              acceptCurrent(o);
+            }
+            // 2026 → 2027：每名玩家只取「进球数 < 30」里分数最高的一条
+            else if(season === '2027' && o.s === '2026' && (+o.g||0) < 30){
+              var old = imports[o.id];
+              if(!old || o.p > old.p || (o.p === old.p && (+o.g||0) > (+old.g||0))) imports[o.id] = o;
+            }
           };
           mq.subscribe(RANK_NS + season + '/+');
-          // 旧榜也收：只用于历史迁移和展示，旧版当前提交的会被 RANKGUARD 的截止时间挡掉
           mq.subscribe(RANK_LEGACY_NS + season + '/+');
+          if(season === '2027'){
+            mq.subscribe(RANK_NS + '2026/+');
+            mq.subscribe(RANK_LEGACY_NS + '2026/+');
+          }
+          startWindow();
+        }).catch(function(){ try{ mq.close(); }catch(_){} });
+      });
+      setTimeout(function(){ if(!started) finish(true); }, 7500);
+    }
+  };
+
+  // ---------------- 守门排位榜（固定困难 · 7 人） ----------------
+  // 每人一条 retained 主题 zhujcup2026/keeper/<赛季>/<难度>/<玩家ID>。
+  // 与球员排位分开命名空间，避免两种成绩互相覆盖。
+  var KEEPER_NS = NS + 'keeper/';
+  function keeperParse(topic, payload){
+    try {
+      var o = JSON.parse(payload);
+      if(!o || !o.id || typeof o.p !== 'number' || !isFinite(o.p)) return null;
+      o.p = Math.max(0, Math.min(999999, Math.round(o.p)));
+      o.t = Math.max(0, Math.min(99999, Number(o.t) || 0));
+      o.sv = Math.max(0, Math.min(9999, +o.sv || 0));
+      o.n = String(o.n || '匿名').slice(0, 10);
+      o.d = (o.d === 'easy' || o.d === 'nightmare') ? o.d : 'hard';
+      o.s = String(o.s || seasonKey());
+      o.ts = +o.ts || 0;
+      return o;
+    } catch(_){ return null; }
+  }
+
+  window.KEEPER_RANK = {
+    season: seasonKey,
+    submit: function(entry){
+      return new Promise(function(resolve){
+        var season = entry.s || seasonKey();
+        var diff = entry.d || 'hard';
+        var topic = KEEPER_NS + season + '/' + diff + '/' + entry.id;
+        var done = false;
+        var finish = function(ok){ if(done) return; done = true; resolve(ok); };
+        RANK_BROKERS.forEach(function(url){
+          var mq = new MiniMQTT(url, 'zhujk_' + Math.random().toString(36).slice(2, 8));
+          mq.connect(5000).then(function(){
+            var decided = false, seen = null;
+            var decide = function(){
+              if(decided) return; decided = true;
+              // 同一玩家已有更高分 → 不拿这次的低分去覆盖，最高分留在榜上
+              var keep = seen && (seen.p > entry.p || (seen.p === entry.p && seen.sv >= (+entry.sv||0)));
+              if(!keep){
+                try{ mq.publish(topic, JSON.stringify(entry), true); }catch(_){}
+                setTimeout(function(){ try{ mq.publish(topic, JSON.stringify(entry), true); }catch(_){} }, 300);
+              }
+              setTimeout(function(){ try{ mq.close(); }catch(_){} }, 900);
+              finish(true);
+            };
+            mq.onmsg = function(t, payload){
+              if(t !== topic) return;
+              var o = keeperParse(t, payload);
+              if(o && o.id === entry.id && (!seen || o.p > seen.p)) seen = o;
+              decide();
+            };
+            try{ mq.subscribe(topic); }catch(_){}
+            setTimeout(decide, 1200);
+          }).catch(function(){ try{ mq.close(); }catch(_){} });
+        });
+        setTimeout(function(){ finish(false); }, 7500);
+      });
+    },
+    fetch: function(season, difficulty, cb){
+      season = season || seasonKey();
+      difficulty = difficulty || 'hard';
+      var got = {}, mqs = [], started = false, closed = false;
+      var finish = function(none){
+        if(closed) return; closed = true;
+        mqs.forEach(function(m){ try{ m.close(); }catch(_){} });
+        cb(none ? null : Object.keys(got).map(function(k){ return got[k]; }));
+      };
+      var startWindow = function(){
+        if(started) return; started = true;
+        setTimeout(function(){ finish(false); }, 3200);
+      };
+      RANK_BROKERS.forEach(function(url){
+        var mq = new MiniMQTT(url, 'zhujk_' + Math.random().toString(36).slice(2, 8));
+        mq.connect(5000).then(function(){
+          if(closed){ try{ mq.close(); }catch(_){} return; }
+          mqs.push(mq);
+          mq.onmsg = function(topic, payload){
+            var o = keeperParse(topic, payload);
+            if(o && o.s === season && o.d === difficulty &&
+               (!got[o.id] || o.p > got[o.id].p || (o.p === got[o.id].p && o.sv > got[o.id].sv))) got[o.id] = o;
+          };
+          mq.subscribe(KEEPER_NS + season + '/' + difficulty + '/+');
           startWindow();
         }).catch(function(){ try{ mq.close(); }catch(_){} });
       });

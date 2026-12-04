@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>鱼虾足球游戏大战 · 排位赛总榜</title>
-<style>
+<html data-page-node-id="XyjMktdfdWA3tkBGuwJynx" lang="zh-CN">
+<head data-page-node-id="SnJUdByx6ql9A7iJybx6g3">
+<meta data-page-node-id="FlG5MZ1q3jGKpqiKf9eakE" charset="UTF-8">
+<meta data-page-node-id="KG8viHnBgkW7Go1OJIG2F9" content="width=device-width, initial-scale=1.0" name="viewport">
+<title data-page-node-id="2YZuVLga0bd89FWcI4dqno" data-pnid-children="VYm1SUzB5ktCaJpOeU29hj">鱼虾足球游戏大战 · 排位赛总榜</title>
+<style data-page-node-id="LyLpKtQ6Kg7nMjUm8QIes5" data-pnid-children="vcgWovUsoxhl6Vl0cGR6fo">
   :root{
     --bg:#080d16; --panel:rgba(18,25,40,.92); --line:rgba(120,170,255,.20);
     --text:#eaf3ff; --dim:#8ea4c3; --gold:#ffd24a; --green:#35e08a; --red:#ff6b6b;
@@ -63,50 +63,53 @@
   }
 </style>
 </head>
-<body>
-<div class="wrap">
-  <div class="top">
-    <h1>🏅 鱼虾足球游戏大战 · 排位赛总榜</h1>
-    <span class="season-badge" id="seasonBadge">2027 新赛季</span>
+<body data-page-node-id="9AKDq3bMpu9VoD9l3e5s8D">
+<div data-page-node-id="h7wi7XiGraZjD3kJQNCGFv" class="wrap">
+  <div data-page-node-id="YeZ83HIR30aXjzfC0GIN2v" class="top">
+    <h1 data-page-node-id="5lngsMp9pf9CydeXLxkGXF"><!--pnid:2ZtXJBwzC9b3hC2qDOMf58-->🏅 鱼虾足球游戏大战 · 排位赛总榜</h1>
+    <span data-page-node-id="OrFSLWgirUs8XOBrjIcQKa" class="season-badge" id="seasonBadge"><!--pnid:pHE2gZASoXQx116AZS4wdN-->2027 赛季</span>
   </div>
-  <div class="sub">所有玩家的最高成绩按总分从高到低排列。同一昵称或同一玩家 ID 多场成绩自动合并，只保留最高分；前三名单独展示。</div>
-  <div class="toolbar">
-    <button class="primary" id="refreshBtn">🔄 刷新总榜</button>
-    <select id="seasonSelect" title="赛季">
-      <option value="2027">2027 新赛季</option>
-      <option value="2026">2026 老赛季</option>
-      <option value="all">全部赛季</option>
+  <div data-page-node-id="1ThyQKKnk7zF4ksBPcGMN3" class="sub"><!--pnid:00pbOxiTKWTWyTTIYzStuW-->所有玩家的最高成绩按总分从高到低排列。同一昵称或同一玩家 ID 多场成绩自动合并，只保留最高分；前三名单独展示。<br><span style="color:#ffd24a">2027 赛季导入规则：2026 老赛季中进球数 &lt; 30 的最高分自动导入；已有 2027 成绩的玩家不覆盖。</span><br><span style="color:#6fe3a5">🔐 上传成绩带 HMAC-SHA256 签名；分数按「进球×100 + 净胜球×10」重算；无时间戳、旧协议、进球 &gt;30 或验签失败的成绩直接过滤。</span></div>
+  <div data-page-node-id="hK2ddQ0CRcpYOwcxIZTmQl" class="toolbar">
+    <button data-page-node-id="LhMdAqOdxvS3zsksFoSdVW" class="primary" id="refreshBtn"><!--pnid:9r2sprMGT96k7DkGkHtYkN-->🔄 刷新总榜</button>
+    <select data-page-node-id="ojebdxKWJyczWk6dWIEojC" id="seasonSelect" title="赛季">
+      <option data-page-node-id="opt-season-2027" value="2027" selected><!--pnid:pNVJP8HcXZYdOBXRPnbdQw-->2027 赛季</option>
+      <option data-page-node-id="opt-season-2026" value="2026"><!--pnid:k6Nj34iRePXN5Oo73ndE9R-->2026 赛季</option>
+      <option data-page-node-id="opt-season-all" value="all"><!--pnid:k6Nj34iRePXN5Oo73ndE9R-->全部赛季</option>
     </select>
-    <input id="q" placeholder="搜索昵称…" style="width:170px">
-    <a href="index.html" style="margin-left:auto;font-size:12px">← 返回游戏</a>
+    <input data-page-node-id="8Ab1zmgPrrn6FEIni492aD" id="q" placeholder="搜索昵称…" style="width:170px">
+    <a data-page-node-id="Kc3welLM1e479YPPcRgj5u" href="index.html" style="margin-left:auto; font-size:12px"><!--pnid:gFisWEeUs0O0hxACEBE21W-->← 返回游戏</a>
   </div>
-  <div class="status" id="status">正在连接公共中继…</div>
-  <div class="cards" id="cards"></div>
-  <div class="panel">
-    <h2>全部排名 <span id="count">0 人</span></h2>
-    <div id="listBox"><div class="empty">正在读取榜单…</div></div>
+  <div data-page-node-id="I9s3WKkncCT1iKDs3KqLVa" class="status" id="status"><!--pnid:zHj0ljM9oxb8mEK9XVp8Ly-->正在连接公共中继…</div>
+  <div data-page-node-id="1EOI0qO1aPiMiqj7OnBWa5" class="cards" id="cards"></div>
+  <div data-page-node-id="IMQ2ry9GLXBLmrt7ITB64f" class="panel">
+    <h2 data-page-node-id="vmQCa7o9ruNQ3QEHAw9d0e"><!--pnid:ExEDLjLEOq39AmvLz6WtKC-->全部排名 <span data-page-node-id="CllKwIsrdh1I9BxbIYe9yj" id="count"><!--pnid:jdf5BVJHjJhYuUdYRXKaCO-->0 人</span></h2>
+    <div data-page-node-id="D5zg5XCym6KHLYYcEpKTpR" id="listBox"><div data-page-node-id="COGr2TDKHZivLBaKbQmbob" class="empty"><!--pnid:fe6pvRDu3j5Mh4Px9ZFvM8-->正在读取榜单…</div></div>
   </div>
-  <div class="foot">
-    数据来自公共 MQTT retained 主题 · 纯静态页面，无需后端 · 每 20 秒自动刷新<br>
-    如果公共中继暂时不可达，会优先显示本机缓存中的最高分。<br>
-    <span style="display:inline-block;margin-top:8px">
-      <a href="terms.html">用户协议</a> ·
-      <a href="privacy.html">隐私政策</a> ·
-      <a href="code-of-conduct.html">行为准则</a> ·
-      <a href="report.html?type=online">举报与申诉</a> ·
-      <a href="support.html">帮助</a>
-    </span><br>
-    <span style="color:#7f8ea8">排行榜昵称公开；请勿使用真实姓名、学校、住址或联系方式。</span>
+  <div data-page-node-id="RDRwfoNTpkniPwVewfBAoW" class="panel" style="margin-top:18px">
+    <h2 data-page-node-id="0tmWsRpza2BtYCNBrcylLu"><!--pnid:IZpfwPe2VQdXUaR6gjUMsa-->🧤 守门排位榜 <span data-page-node-id="hfGhHVpx0Q4kFNrXYhbl8G"><!--pnid:M05o1IHiJGtsCPqtfvUbzp-->固定困难 · 7 人进攻 · 按坚持时间排名</span></h2>
+    <div data-page-node-id="aSfrxzobhUKyt3DJDWU9F3" id="keeperBoardBox"><div data-page-node-id="bwgsSQCS88FHNacmAKmsL4" class="empty"><!--pnid:KlytO80P6kunhVS9MC4hLX-->读取本机记录…</div></div>
+  </div>
+  <div data-page-node-id="A3nQzTSXrAFDd2X6AAdlgj" class="foot"><!--pnid:X7fAPriBoZlSGQvhZok9Ov-->
+    数据来自公共 MQTT retained 主题 · 纯静态页面，无需后端 · 每 20 秒自动刷新<br data-page-node-id="t9HVq7JVG99feDKD36nTE1"><!--pnid:w0qCN8u6OdgL9F0olqzz4q-->
+    如果公共中继暂时不可达，会优先显示本机缓存中的最高分。<br data-page-node-id="MAYpFLKcTasS7BeFQoRYta">
+    <span data-page-node-id="Eys10K8vfZ2MLUvUxpV1gf" style="display:inline-block; margin-top:8px">
+      <a data-page-node-id="ixC6ntRj16xEwqgBR5zMGq" href="terms.html"><!--pnid:gP5aSUwet8iN3tlwKX2CTA-->用户协议</a><!--pnid:XpAw8V13pwkLPiPXaAB23T--> ·
+      <a data-page-node-id="shRtrXB9OCdmsneP1Drsxn" href="privacy.html"><!--pnid:KboZe6sFqq2BnmrjibPcUf-->隐私政策</a><!--pnid:afQTO7Jk8CZNJwjx7C99FU--> ·
+      <a data-page-node-id="0hmCklvInwreElZr7qFyBO" href="code-of-conduct.html"><!--pnid:eemuC3y8gIQonFDXFbpZvZ-->行为准则</a><!--pnid:4dqDkICIAJGOnOsozdC02C--> ·
+      <a data-page-node-id="FIbdK0nzt2UHzaxfe7FkVw" href="report.html?type=online"><!--pnid:LqnXA04oKYIOdMXHEafHlW-->举报与申诉</a><!--pnid:zf14N8mgS3dbQm4IRhXnmW--> ·
+      <a data-page-node-id="a9bNIQsnWoAaYhDBBCMrdT" href="support.html"><!--pnid:EKhPQJTl0LseKDL5PZWjae-->帮助</a>
+    </span><br data-page-node-id="61m1JlULeIf5bL4bHKcZ68">
+    <span data-page-node-id="Q3xIc3Gtlw1o9YRWQEeou7" style="color:#7f8ea8"><!--pnid:XhaihyDucTmH6N0niJNd9I-->排行榜昵称公开；请勿使用真实姓名、学校、住址或联系方式。</span>
   </div>
 </div>
 
 <script src="js/rank-guard.js"></script>
-<script>
+<script data-page-node-id="S9m0OBOimobFBPy3HGK8OC" data-pnid-children="GJAgYEyKXtM5hrmWKD8IiF">
 (function(){
   'use strict';
   var NS = 'zhujcup2026/rank/';
-  var NS2 = (window.RANKGUARD && window.RANKGUARD.NS) || 'zhujcup2026/r2/';
-  var NS_LEGACY = (window.RANKGUARD && window.RANKGUARD.LEGACY_NS) || NS;
+  var LEGACY_NS = 'zhujcup2026/r2/';
   var BROKERS = [
     'wss://broker.hivemq.com:8884/mqtt',
     'wss://broker.emqx.io:8084/mqtt',
@@ -116,10 +119,9 @@
     'wss://broker.mqttdashboard.com:8000/mqtt'
   ];
   var currentSeason = '2027';
-  var oldSeason = '2026';
   var seasonMode = '2027';
   var entries = {};
-  var rawList = [];
+  var imports = {};
   var clients = [];
   var refreshing = false;
   var finishTimer = 0;
@@ -213,46 +215,73 @@
   // ---------- 榜单 ----------
   function parseEntry(topic,payload){
     try{
-      if(typeof payload!=='string' || payload.length>1200) return null;
-      var o=JSON.parse(payload); if(!o || typeof o!=='object' || !o.id) return null;
-      // 主题最后一段必须等于玩家 ID，防止往别人的主题塞假成绩
-      var seg=String(topic||'').split('/');
-      if(seg[seg.length-1]!==String(o.id)) return null;
+      var o=JSON.parse(payload); if(!o || !o.id || typeof o.p!=='number' || !isFinite(o.p)) return null;
+      o.p=Math.max(0,Math.min(9999,Math.round(o.p)));
+      o.g=Math.max(0,Math.min(99,+o.g||0)); o.c=Math.max(0,Math.min(99,+o.c||0));
+      o.n=String(o.n||'匿名').slice(0,10); o.t=+o.t||0;
+      // 没有时间戳 = 老版本/旧协议成绩，无法核对场次，2027 榜直接拒收。
+      if(!o.t) return null;
+      o.s=String(o.s||currentSeason);
+      // 分数不信任上传值，一律按「进球×100 + 净胜球×10」重算。
+      o.p=Math.min(30,o.g)*100+Math.max(0,o.g-o.c)*10;
+      // 2027 正赛只认当前签名协议，且进球数封顶 30；老版本/改包/手填成绩直接丢弃。
+      if(o.s === '2027' && (o.v !== 2 || !o.sig || +o.g > 30)) return null;
       return o;
     }catch(_){ return null; }
   }
-  // 收到的原始数据先不做信任判断，统一交给 RANKGUARD 验签/重算分
   function addEntry(o){
     if(!o) return;
-    var ss=String(o.s||currentSeason);
-    if(!/^\d{4}$/.test(ss)){
-      var ym=/^(\d{4})/.exec(ss);
-      ss=ym?ym[1]:oldSeason;
+    // 老版本成绩没有时间戳，无法核对场次，直接排除。
+    if(!(+o.t)) return;
+    // 本机缓存/导入成绩也不信任旧 p，按统一公式重算。
+    o.g=Math.max(0,Math.min(99,+o.g||0)); o.c=Math.max(0,Math.min(99,+o.c||0));
+    o.p=Math.min(30,o.g)*100+Math.max(0,o.g-o.c)*10;
+    // 2027 正赛只显示当前签名协议、进球数 <=30 的成绩；导入成绩单独标记 imp。
+    if(seasonMode==='2027' && seasonOf(o)==='2027'){
+      if(+o.g > 30) return;
+      if(!o.imp && !(o.v === 2 && o.sig)) return;
     }
-    o.s=ss;
-    if(seasonMode!=='all' && o.s!==seasonMode) return;
-    rawList.push(o);
+    // 2027 视图：2026 老赛季只接收「进球数 < 30」的记录，作为导入候选。
+    if(seasonMode==='2027' && seasonOf(o)==='2026'){
+      if((+o.g||0) < 30){
+        var old=imports[o.id];
+        if(!old || o.p>old.p || (o.p===old.p && (+o.g||0)>(+old.g||0))) imports[o.id]=o;
+      }
+      return;
+    }
+    if(seasonMode!=='all' && seasonOf(o)!==seasonMode) return;
+    var key=o.id;
+    if(!entries[key] || o.p>entries[key].p || (o.p===entries[key].p && o.g>entries[key].g)) entries[key]=o;
+  }
+  // 把 2026 的合格最高分导入 2027；已有 2027 成绩的玩家不覆盖。
+  function applyImports(){
+    if(seasonMode!=='2027') return;
+    Object.keys(imports).forEach(function(id){
+      if(entries[id]) return;
+      var x=imports[id];
+      entries[id]={id:x.id,n:x.n,p:x.p,g:x.g,c:x.c,s:currentSeason,t:x.t,imp:1};
+    });
+  }
+  // 2027 正赛必须通过签名验签，不能只靠字段长得像。
+  function addVerified(o){
+    if(!o) return;
+    if(seasonMode==='2027' && seasonOf(o)==='2027' && window.RANKGUARD){
+      window.RANKGUARD.accept(o).then(function(r){
+        if(r){ addEntry(r.e || o); render(); }
+      });
+      return;
+    }
+    addEntry(o); render();
   }
   function readLocal(){
     try{
       var a=JSON.parse(localStorage.getItem('zhuj_rank_local_v1')||'[]');
-      if(Array.isArray(a)) a.forEach(function(x){
-        // 本机缓存没有签名时只用于本机展示，不当作可上榜成绩；t=0 让它走旧记录展示分支
-        if(x && !x.sig) x.t=0;
-        addEntry(x);
-      });
+      if(Array.isArray(a)) a.forEach(addEntry);
     }catch(_){}
-  }
-  function pOf(x){
-    if(window.RANKGUARD && x && isFinite(+x.g) && isFinite(+x.c)){
-      return window.RANKGUARD.scoreOf(+x.g||0, +x.c||0);
-    }
-    return (x && isFinite(+x.p)) ? +x.p : 0;
   }
   function merge(){
     var arr=Object.keys(entries).map(function(k){return entries[k];});
     if(!arr.length) return [];
-    arr.forEach(function(x){ x.p = pOf(x); });
     // 同一昵称或同一玩家 ID 多场成绩合并，取最高分
     var parent=arr.map(function(_,i){return i;});
     function find(i){ while(parent[i]!==i){ parent[i]=parent[parent[i]]; i=parent[i]; } return i; }
@@ -266,10 +295,10 @@
     var groups={};
     arr.forEach(function(x,i){
       var r=find(i), g=groups[r];
-      if(!g){ groups[r]={id:x.id,n:x.n,p:x.p,g:x.g,c:x.c,s:x.s,t:x.t,ids:[x.id]}; return; }
+      if(!g){ groups[r]={id:x.id,n:x.n,p:x.p,g:x.g,c:x.c,s:x.s,t:x.t,imp:x.imp,ids:[x.id]}; return; }
       if(g.ids.indexOf(x.id)<0) g.ids.push(x.id);
       if(x.p>g.p || (x.p===g.p && x.g>g.g)){
-        g.id=x.id; g.n=x.n; g.p=x.p; g.g=x.g; g.c=x.c; g.s=x.s; g.t=x.t;
+        g.id=x.id; g.n=x.n; g.p=x.p; g.g=x.g; g.c=x.c; g.s=x.s; g.t=x.t; g.imp=x.imp;
       }
     });
     return Object.keys(groups).map(function(k){return groups[k];}).sort(function(a,b){
@@ -290,7 +319,7 @@
     cards.innerHTML=top.map(function(x,i){
       return '<div class="card p'+(i+1)+'"><div class="rk">'+medals[i]+' 第 '+(i+1)+' 名</div>'+
         '<div class="nm">'+esc(x.n)+'</div><div class="pts">'+x.p+' <span style="font-size:12px;color:var(--dim)">分</span></div>'+
-        '<div class="meta">进球 '+x.g+' · 失球 '+x.c+' · '+fmtDate(x.t)+'</div></div>';
+        '<div class="meta">进球 '+x.g+' · 失球 '+x.c+' · '+fmtDate(x.t)+(x.imp?' · 2026 导入':'')+'</div></div>';
     }).join('');
     var q=($('q')&&$('q').value||'').trim().toLowerCase();
     var rows=list.filter(function(x){ return !q || String(x.n).toLowerCase().indexOf(q)>=0; });
@@ -300,7 +329,7 @@
       var idx=list.indexOf(x);
       var cls=idx===0?'top1':idx===1?'top2':idx===2?'top3':'';
       html+='<tr class="'+cls+'"><td class="rank">'+(idx<3?medals[idx]:('#'+(idx+1)))+'</td>'+
-        '<td class="name">'+esc(x.n)+'</td><td class="num score">'+x.p+'</td>'+
+        '<td class="name">'+esc(x.n)+(x.imp?' <span style="font-size:10px;color:#9fc9ff">2026导入</span>':'')+'</td><td class="num score">'+x.p+'</td>'+
         '<td class="num hide-sm">'+x.g+'</td><td class="num hide-sm">'+x.c+'</td>'+
         '<td class="hide-sm" style="color:#7f92ad">'+fmtDate(x.t)+'</td></tr>';
     });
@@ -312,59 +341,160 @@
 
   function refresh(){
     if(refreshing) return;
-    refreshing=true; entries={}; rawList=[]; closeAll(); readLocal();
+    refreshing=true; entries={}; imports={}; closeAll(); readLocal();
     // 主题格式：zhujcup2026/rank/<赛季>/<玩家ID>
-    // 当前赛季只订阅本季；选老赛季只订 2026；全部赛季用 + 通配赛季段。
-    var targetSeason = seasonMode === 'all' ? null : seasonMode;
-    var filters = [
-      NS2 + (targetSeason ? (targetSeason + '/+') : '+/+'),
-      NS_LEGACY + (targetSeason ? (targetSeason + '/+') : '+/+')
-    ];
+    // 2027 视图同时订阅 2026，用于按「进球数 < 30 的最高分」导入。
+    var filter = NS + (seasonMode==='all' ? '+/+' : (seasonMode + '/+'));
     var got=0;
     status('正在连接公共中继…');
     function finish(){
       if(!refreshing) return;
       refreshing=false; clearTimeout(finishTimer); finishTimer=0;
-      function done(list){
-        entries={};
-        (list||[]).forEach(function(e){ if(e && e.id) entries[e.id]=e; });
-        render();
-        var n=merge().length;
-        if(got>0) status('已连接 '+got+' 个中继 · 共 '+n+' 人上榜 · 更新于 '+new Date().toLocaleTimeString('zh-CN'),'ok');
-        else status('公共中继暂时连不上 · 显示本机缓存 '+n+' 人','bad');
-        lastRefreshAt=Date.now();
-      }
-      if(window.RANKGUARD){
-        window.RANKGUARD.acceptList(rawList).then(function(ok){
-          var best={};
-          ok.forEach(function(x){
-            var e=x.e;
-            if(!best[e.id] || e.p>best[e.id].p || (e.p===best[e.id].p && e.g>best[e.id].g)) best[e.id]=e;
-          });
-          done(Object.keys(best).map(function(k){ return best[k]; }));
-        }).catch(function(){ done([]); });
-      } else {
-        done(rawList.filter(function(o){ return isFinite(+o.p); }));
-      }
+      applyImports();
+      render();
+      var n=merge().length;
+      if(got>0) status('已连接 '+got+' 个中继 · 共 '+n+' 人上榜'+(seasonMode==='2027'?' · 含 2026 符合规则的导入成绩':'')+' · 🔐 签名校验 · 更新于 '+new Date().toLocaleTimeString('zh-CN'),'ok');
+      else status('公共中继暂时连不上 · 显示本机缓存 '+n+' 人','bad');
+      lastRefreshAt=Date.now();
     }
     finishTimer=setTimeout(finish,9000);
     BROKERS.forEach(function(url){
       var mq=new MiniMQTT(url,'zhujr_'+Math.random().toString(36).slice(2,9));
-      mq.onmsg=function(topic,payload){ var o=parseEntry(topic,payload); if(o) addEntry(o); };
+      mq.onmsg=function(topic,payload){ var o=parseEntry(topic,payload); if(o){ addVerified(o); } };
       mq.connect(6500).then(function(){
         clients.push(mq); got++;
-        filters.forEach(function(f){ try{ mq.subscribe(f); }catch(_){} });
+        try{ mq.subscribe(filter); }catch(_){}
+        try{ mq.subscribe(LEGACY_NS + (seasonMode==='all' ? '+/+' : (seasonMode + '/+'))); }catch(_){}
+        if(seasonMode==='2027'){
+          try{ mq.subscribe(NS+'2026/+'); }catch(_){}
+          try{ mq.subscribe(LEGACY_NS+'2026/+'); }catch(_){}
+        }
       }).catch(function(){ try{mq.close();}catch(_){} });
     });
     setTimeout(function(){ if(got) status('已连接 '+got+' 个中继 · 正在收榜…'); },1000);
   }
 
   $('refreshBtn').onclick=refresh;
-  $('seasonSelect').onchange=function(){ seasonMode=this.value; $('seasonBadge').textContent=(seasonMode==='all'?'全部赛季':(seasonMode==='2026'?'2026 老赛季':'2027 新赛季')); refresh(); };
+  $('seasonSelect').onchange=function(){ seasonMode=this.value; $('seasonBadge').textContent=(seasonMode==='all'?'全部赛季':seasonMode+' 赛季'); refresh(); };
   $('q').oninput=function(){ render(); };
   window.addEventListener('beforeunload',closeAll);
+  // 守门排位榜的独立拉取（复用上面的 MiniMQTT；不加载游戏联机模块）
+  var keeperPageClients=[];
+  window.__keeperPageFetch=function(season,diff,cb){
+    var got={}, started=false, closed=false;
+    var finish=function(none){
+      if(closed) return; closed=true;
+      keeperPageClients.forEach(function(m){ try{ m.close(); }catch(_){} });
+      keeperPageClients=[];
+      cb(none?null:Object.keys(got).map(function(k){return got[k];}));
+    };
+    var startWindow=function(){
+      if(started) return; started=true;
+      setTimeout(function(){ finish(false); }, 3500);
+    };
+    BROKERS.forEach(function(url){
+      var mq=new MiniMQTT(url,'zhujkp_'+Math.random().toString(36).slice(2,9));
+      mq.connect(6500).then(function(){
+        if(closed){ try{mq.close();}catch(_){} return; }
+        keeperPageClients.push(mq);
+        mq.onmsg=function(topic,payload){
+          try{
+            var o=JSON.parse(payload);
+            if(!o || !o.id || typeof o.p!=='number' || !isFinite(o.p)) return;
+            o.n=String(o.n||'匿名').slice(0,10);
+            o.t=Math.max(0,Number(o.t)||o.p/10);
+            o.sv=Math.max(0,+o.sv||0);
+            o.s=String(o.s||'');
+            o.d=o.d||'hard';
+            if(o.s===season && o.d===diff){
+              if(!got[o.id] || o.p>got[o.id].p || (o.p===got[o.id].p && o.sv>got[o.id].sv)) got[o.id]=o;
+            }
+          }catch(_){}
+        };
+        try{ mq.subscribe('zhujcup2026/keeper/'+season+'/'+diff+'/+'); }catch(_){}
+        startWindow();
+      }).catch(function(){ try{mq.close();}catch(_){} });
+    });
+    setTimeout(function(){ if(!started) finish(true); },7500);
+  };
   refresh();
   setInterval(function(){ if(Date.now()-lastRefreshAt>20000) refresh(); },5000);
+})();
+</script>
+<script data-page-node-id="53YiGBHZ4ySuelZLSeOdXM" data-pnid-children="jMR0e1nEqRNzmrTjK9yh4M">
+/* 守门排位公共榜：固定困难 / 7 人进攻 / 按坚持时间排序 */
+(function(){
+  var box=document.getElementById('keeperBoardBox'); if(!box) return;
+  var season=String(new Date().getFullYear());
+  var DIFF='hard';
+  function fmt(s){
+    s=Math.max(0,Number(s)||0);
+    var m=Math.floor(s/60), sec=Math.floor(s%60), t=Math.floor((s%1)*10);
+    return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')+'.'+t;
+  }
+  function esc(x){ return String(x==null?'':x).replace(/[<>&"]/g,function(c){
+    return c==='<'?'&lt;':c==='>'?'&gt;':c==='&'?'&amp;':'&quot;'; }); }
+  function tier(s){
+    s=Number(s)||0;
+    if(s>=60) return '👑 王者';
+    if(s>=45) return '💎 钻石';
+    if(s>=30) return '🏆 铂金';
+    if(s>=20) return '🥇 黄金';
+    if(s>=10) return '🥈 白银';
+    return '🥉 青铜';
+  }
+  function readLocal(){
+    var arr=[];
+    try{
+      var raw=JSON.parse(localStorage.getItem('zhuj_keeper_rank_v1')||'[]');
+      if(Array.isArray(raw)) arr=raw.filter(function(x){
+        return x && typeof x.n==='string' && typeof x.t==='number' && isFinite(x.t) &&
+               String(x.s||'')===season && (x.d||'hard')===DIFF;
+      });
+    }catch(_){}
+    return arr;
+  }
+  function merge(local, remote){
+    var map={};
+    (local||[]).concat(remote||[]).forEach(function(x){
+      if(!x || !x.id) return;
+      var p=Number(x.p); if(!isFinite(p)) p=Math.round((Number(x.t)||0)*10);
+      var e={ id:String(x.id), n:String(x.n||'匿名').slice(0,10), p:p,
+              t:Number(x.t)||p/10, sv:Number(x.sv)||0, s:String(x.s||season), d:x.d||DIFF, ts:+x.ts||0 };
+      if(!map[e.id] || e.p>map[e.id].p || (e.p===map[e.id].p && e.sv>map[e.id].sv)) map[e.id]=e;
+    });
+    return Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){
+      return (b.p-a.p) || (b.sv-a.sv) || ((a.ts||0)-(b.ts||0));
+    }).slice(0,50);
+  }
+  function render(list, note){
+    if(!list.length){
+      box.innerHTML='<div class="empty">'+esc(note||'还没有守门排位记录。')+'<br>打开游戏 →「🧤 守门员」→「🏅 守门排位」打一场，失球后自动上榜。</div>';
+      return;
+    }
+    var medals=['🥇','🥈','🥉'];
+    var html='<div style="font-size:12px;color:#8ea4c3;margin:2px 0 8px">'+esc(note||'')+' · '+season+' 赛季 · 固定困难 · '+list.length+' 人上榜</div>'+
+      '<div style="overflow:auto;max-height:360px"><table class="table"><thead><tr><th class="rank">名次</th><th>昵称</th><th class="hide-sm">段位</th><th class="num">坚持时间</th><th class="num hide-sm">扑救</th></tr></thead><tbody>';
+    list.forEach(function(x,i){
+      html+='<tr'+(i<3?' class="top'+(i+1)+'"':'')+'><td class="rank">'+(i<3?medals[i]:('#'+(i+1)))+'</td>'+
+        '<td class="name">'+esc(x.n)+'</td><td class="hide-sm">'+tier(x.t)+'</td>'+
+        '<td class="num score">'+fmt(x.t)+'</td><td class="num hide-sm">'+x.sv+'</td></tr>';
+    });
+    box.innerHTML=html+'</tbody></table></div>';
+  }
+  var local=readLocal();
+  render(local, local.length?'本机缓存':'正在读取公共守门榜…');
+  if(typeof window.__keeperPageFetch!=='function'){
+    render(local, local.length?'本机缓存 · 公共榜模块未加载':'公共榜模块未加载');
+    return;
+  }
+  box.innerHTML='<div class="empty">正在连接公共中继，读取守门排位榜…</div>';
+  if(local.length) render(local,'本机缓存 · 正在连接公共榜…');
+  window.__keeperPageFetch(season, DIFF, function(remote){
+    if(remote===null){ render(local, local.length?'公共中继未连通 · 显示本机最高':'公共中继未连通'); return; }
+    var list=merge(local, remote);
+    render(list, list.length?'公共守门排位榜':'公共榜暂无记录');
+  });
 })();
 </script>
 </body>
