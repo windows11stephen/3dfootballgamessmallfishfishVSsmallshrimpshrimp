@@ -1637,8 +1637,16 @@
             }
             // 2026 → 2027：每名玩家只取「进球数 < 30」里分数最高的一条
             else if(season === '2027' && o.s === '2026' && (+o.g||0) < 30){
-              var old = imports[o.id];
-              if(!old || o.p > old.p || (o.p === old.p && (+o.g||0) > (+old.g||0))) imports[o.id] = o;
+              var takeImport = function(){
+                var old = imports[o.id];
+                if(!old || o.p > old.p || (o.p === old.p && (+o.g||0) > (+old.g||0))) imports[o.id] = o;
+              };
+              // 带签名的 2026 成绩必须先验签；改包/伪造的签名成绩不导入 2027
+              if(o.v === 2 && o.sig && window.RANKGUARD){
+                window.RANKGUARD.accept(o).then(function(r){ if(r) takeImport(); });
+              } else {
+                takeImport();
+              }
             }
           };
           mq.subscribe(RANK_NS + season + '/+');
