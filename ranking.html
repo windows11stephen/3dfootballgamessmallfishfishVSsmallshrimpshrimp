@@ -69,7 +69,7 @@
     <h1>🏅 鱼虾足球游戏大战 · 排位赛总榜</h1>
     <span class="season-badge" id="seasonBadge">2027 赛季</span>
   </div>
-  <div class="sub">所有玩家的最高成绩按总分从高到低排列。同一昵称或同一玩家 ID 多场成绩自动合并，只保留最高分；前三名单独展示。<br><span style="color:#ffd24a">2027 赛季导入规则：2026 老赛季中进球数 &lt; 30 的最高分自动导入；已有 2027 成绩的玩家不覆盖。</span><br><span style="color:#6fe3a5">🔐 上传成绩带 HMAC-SHA256 签名；分数按「进球×100 + 净胜球×10」重算；无时间戳、旧协议、进球 &gt;30 或验签失败的成绩直接过滤。</span></div>
+  <div class="sub">所有玩家的最高成绩按总分从高到低排列。同一昵称或同一玩家 ID 多场成绩自动合并，只保留最高分；前三名单独展示。<br><span style="color:#ffd24a">2027 赛季导入规则：2026 老赛季的最高分自动导入（2026 进球 >30 的异常成绩不导入）；已有 2027 成绩的玩家不覆盖。<b>2027 赛季进球数不封顶，高分照常上榜</b>。</span><br><span style="color:#6fe3a5">🔐 防外挂：无时间戳、旧协议、验签失败、进球+失球超过 150 的成绩不进榜；分数按「进球×100 + 净胜球×10」重算，不信任上报值。</span></div>
   <div class="toolbar">
     <button class="primary" id="refreshBtn">🔄 刷新总榜</button>
     <select id="seasonSelect" title="赛季">
@@ -216,16 +216,18 @@
   function parseEntry(topic,payload){
     try{
       var o=JSON.parse(payload); if(!o || !o.id || typeof o.p!=='number' || !isFinite(o.p)) return null;
-      o.p=Math.max(0,Math.min(9999,Math.round(o.p)));
+      o.p=Math.max(0,Math.min(99999,Math.round(o.p)));
       o.g=Math.max(0,Math.min(99,+o.g||0)); o.c=Math.max(0,Math.min(99,+o.c||0));
       o.n=String(o.n||'匿名').slice(0,10); o.t=+o.t||0;
       // 没有时间戳 = 老版本/旧协议成绩，无法核对场次，2027 榜直接拒收。
       if(!o.t) return null;
       o.s=String(o.s||currentSeason);
-      // 分数不信任上传值，一律按「进球×100 + 净胜球×10」重算。
-      o.p=Math.min(30,o.g)*100+Math.max(0,o.g-o.c)*10;
-      // 2027 正赛只认当前签名协议，且进球数封顶 30；老版本/改包/手填成绩直接丢弃。
-      if(o.s === '2027' && (o.v !== 2 || !o.sig || +o.g > 30)) return null;
+      // 2027 当前赛季进球不封顶；2026 及更早的老赛季仍按老规则限制进球（>30 不进榜、不导入）
+      if(o.s!=='2027' && o.g>30) return null;
+      // 分数不信任上传值，一律按「进球×100 + 净胜球×10」重算；进球不封顶（高分合法）。
+      o.p=o.g*100+Math.max(0,o.g-o.c)*10;
+      // 2027 正赛还必须带当前签名协议，老版本/改包/手填成绩直接丢弃。
+      if(o.s === '2027' && (o.v !== 2 || !o.sig)) return null;
       return o;
     }catch(_){ return null; }
   }
@@ -233,20 +235,19 @@
     if(!o) return;
     // 老版本成绩没有时间戳，无法核对场次，直接排除。
     if(!(+o.t)) return;
-    // 本机缓存/导入成绩也不信任旧 p，按统一公式重算。
+    // 本机缓存/导入成绩也不信任旧 p，按统一公式重算（进球不设上限）。
     o.g=Math.max(0,Math.min(99,+o.g||0)); o.c=Math.max(0,Math.min(99,+o.c||0));
-    o.p=Math.min(30,o.g)*100+Math.max(0,o.g-o.c)*10;
-    // 2027 正赛只显示当前签名协议、进球数 <=30 的成绩；导入成绩单独标记 imp。
+    o.p=o.g*100+Math.max(0,o.g-o.c)*10;
+    // 2026 老赛季仍限制进球数（>30 的本机旧成绩不显示、不导入）；2027 不封顶
+    if(seasonOf(o)!=='2027' && o.g>30) return;
+    // 2027 正赛只显示当前签名协议的成绩；导入成绩单独标记 imp。
     if(seasonMode==='2027' && seasonOf(o)==='2027'){
-      if(+o.g > 30) return;
       if(!o.imp && !(o.v === 2 && o.sig)) return;
     }
-    // 2027 视图：2026 老赛季只接收「进球数 < 30」的记录，作为导入候选。
+    // 2027 视图：2026 老赛季成绩作为导入候选，取最高分。
     if(seasonMode==='2027' && seasonOf(o)==='2026'){
-      if((+o.g||0) < 30){
-        var old=imports[o.id];
-        if(!old || o.p>old.p || (o.p===old.p && (+o.g||0)>(+old.g||0))) imports[o.id]=o;
-      }
+      var old=imports[o.id];
+      if(!old || o.p>old.p || (o.p===old.p && (+o.g||0)>(+old.g||0))) imports[o.id]=o;
       return;
     }
     if(seasonMode!=='all' && seasonOf(o)!==seasonMode) return;

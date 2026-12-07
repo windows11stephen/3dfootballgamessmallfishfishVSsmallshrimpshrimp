@@ -1523,7 +1523,7 @@
     try {
       var o = JSON.parse(payload);
       if(!o || !o.id || typeof o.p !== 'number' || !isFinite(o.p)) return null;
-      o.p = Math.max(0, Math.min(9999, Math.round(o.p)));
+      o.p = Math.max(0, Math.min(99999, Math.round(o.p)));
       o.g = Math.max(0, Math.min(99, +o.g || 0));
       o.c = Math.max(0, Math.min(99, +o.c || 0));
       o.n = String(o.n || '匿名').slice(0, 10);
@@ -1531,11 +1531,14 @@
       // 没有时间戳的成绩来自老版本/旧协议，无法核对场次，直接拒收。
       if(!o.t) return null;
       o.s = String(o.s || seasonKey());
-      // 分数不信任上传值，一律按「进球×100 + 净胜球×10」重算。
-      o.p = Math.min(30, o.g) * 100 + Math.max(0, o.g - o.c) * 10;
-      // 2027 正赛只认当前签名协议，且进球数封顶 30；老版本/改包/手填成绩直接丢弃。
+      // 2027 当前赛季：进球数不封顶，高分照常上榜；
+      // 2026 及更早的老赛季：仍按老规则限制进球数，>30 的老成绩视为异常，不参与榜单和导入。
+      if(o.s !== '2027' && o.g > 30) return null;
+      // 分数不信任上传值，一律按「进球×100 + 净胜球×10」重算；进球不封顶（高分合法）。
+      o.p = o.g * 100 + Math.max(0, o.g - o.c) * 10;
+      // 2027 正赛还必须带当前签名协议，老版本/改包/手填成绩直接丢弃。
       if(o.s === '2027'){
-        if(o.v !== 2 || !o.sig || +o.g > 30) return null;
+        if(o.v !== 2 || !o.sig) return null;
       }
       return o;
     } catch(_){ return null; }
@@ -1635,8 +1638,9 @@
             if(o.s === season){
               acceptCurrent(o);
             }
-            // 2026 → 2027：每名玩家只取「进球数 < 30」里分数最高的一条
-            else if(season === '2027' && o.s === '2026' && (+o.g||0) < 30){
+            // 2026 → 2027：每名玩家只取分数最高的一条；2026 老赛季仍限制进球数 >30 不导入
+            else if(season === '2027' && o.s === '2026'){
+              if(o.g > 30) return;
               var takeImport = function(){
                 var old = imports[o.id];
                 if(!old || o.p > old.p || (o.p === old.p && (+o.g||0) > (+old.g||0))) imports[o.id] = o;
@@ -1677,6 +1681,9 @@
       o.d = (o.d === 'easy' || o.d === 'nightmare') ? o.d : 'hard';
       o.s = String(o.s || seasonKey());
       o.ts = +o.ts || 0;
+      o.b = Math.round(+o.b || 0);
+      o.v = Math.round(+o.v || 0);
+      o.sig = String(o.sig || '');
       return o;
     } catch(_){ return null; }
   }
@@ -1684,6 +1691,12 @@
   window.KEEPER_RANK = {
     season: seasonKey,
     submit: function(entry){
+      // 守门成绩同样必须带签名；无签名/改包的成绩不上公共榜（本机榜仍保留）
+      if(window.RANKGUARD && !(entry && entry.v === 1 && entry.sig)){
+        return window.RANKGUARD.sealKeeper(entry).then(function(sealed){
+          return window.KEEPER_RANK.submit(sealed);
+        }, function(){ return false; });
+      }
       return new Promise(function(resolve){
         var season = entry.s || seasonKey();
         var diff = entry.d || 'hard';
@@ -1738,8 +1751,17 @@
           mqs.push(mq);
           mq.onmsg = function(topic, payload){
             var o = keeperParse(topic, payload);
-            if(o && o.s === season && o.d === difficulty &&
-               (!got[o.id] || o.p > got[o.id].p || (o.p === got[o.id].p && o.sv > got[o.id].sv))) got[o.id] = o;
+            if(!o || o.s !== season || o.d !== difficulty) return;
+            var addOne = function(e){
+              if(!e) return;
+              if(!got[e.id] || e.p > got[e.id].p || (e.p === got[e.id].p && e.sv > got[e.id].sv)) got[e.id] = e;
+            };
+            // 有签名层时必须验签；无签名记录直接丢弃
+            if(window.RANKGUARD && window.RANKGUARD.acceptKeeper){
+              window.RANKGUARD.acceptKeeper(o).then(addOne).catch(function(){});
+            } else {
+              addOne(o);
+            }
           };
           mq.subscribe(KEEPER_NS + season + '/' + difficulty + '/+');
           startWindow();

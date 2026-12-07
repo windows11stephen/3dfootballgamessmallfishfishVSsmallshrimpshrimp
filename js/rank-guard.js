@@ -104,10 +104,12 @@
       });
     });
   }
+  // 分数只按公式算，不信任上报值。进球不设封顶（高分是合法打出来的），
+  // 上限只受字段范围 0..99 约束；防外挂靠签名 + 时间戳 + 重算，不靠砍高分。
   function scoreOf(g, c){
     g = Math.max(0, Math.min(99, Math.round(+g || 0)));
     c = Math.max(0, Math.min(99, Math.round(+c || 0)));
-    return Math.min(30, g) * 100 + Math.max(0, g - c) * 10;
+    return g * 100 + Math.max(0, g - c) * 10;
   }
   function rint(v, lo, hi){
     v = +v;
@@ -125,15 +127,14 @@
     if(!/^[A-Za-z0-9_-]{4,24}$/.test(id)) return null;
     var g = rint(e.g, 0, 99), c = rint(e.c, 0, 99);
     if(g === null || c === null) return null;
-    if(g + c > 120) return null;
+    if(g + c > 150) return null;
     var s = String(e.s || '');
     if(!/^\d{4}$/.test(s)){
       // 旧版按周分赛季（2026-W47）或本机 local 标记：归并到对应年份，历史不丢
       var ym = /^(\d{4})/.exec(s);
       s = ym ? ym[1] : String(new Date().getFullYear());
     }
-    // 2027 正赛进球数封顶 30，超过的一律视为旧版/改包数据。
-    if(s === '2027' && g > 30) return null;
+    // 进球数不设额外上限：高分也是正常成绩，防外挂交给签名/时间戳/重算。
     var o = {
       id: id,
       n: cleanNick(e.n),
@@ -157,8 +158,8 @@
   }
   function plausible(o){
     if(!o) return false;
-    if(o.g > 60 || o.c > 60) return false;
-    if(o.g + o.c > 120) return false;
+    // 字段本身已经限制在 0..99；这里只挡不可能的场次（进球+失球超过 150）
+    if(o.g + o.c > 150) return false;
     var now = Date.now();
     if(o.t > now + 5 * 60 * 1000) return false;
     if(o.v === VER && o.t <= 0) return false;
@@ -226,6 +227,54 @@
       return rs.filter(function(x){ return !!x; });
     });
   }
+  // ===== 守门排位签名（与球员排位分开的规范串，字段：赛季/难度/ID/昵称/成绩/时长/扑救/时间戳）=====
+  var KVER = 1;
+  function canonKeeper(e){
+    return ['kv'+KVER, e.s, e.d, e.id, e.n, e.p, e.t, e.sv, e.ts, e.b].join('\u0001');
+  }
+  function sealKeeper(entry){
+    if(!entry || typeof entry !== 'object') return Promise.reject(new Error('bad-entry'));
+    var o = {
+      id: String(entry.id || ''),
+      n: cleanNick(entry.n),
+      p: Math.max(0, Math.min(999999, Math.round(+entry.p || 0))),
+      t: Math.max(0, Math.min(99999, Math.round(+entry.t || 0))),
+      sv: Math.max(0, Math.min(9999, Math.round(+entry.sv || 0))),
+      d: (entry.d === 'easy' || entry.d === 'nightmare') ? entry.d : 'hard',
+      s: /^\d{4}$/.test(String(entry.s || '')) ? String(entry.s) : String(new Date().getFullYear()),
+      ts: Math.max(1, Math.round(+entry.ts || Date.now())),
+      b: BUILD,
+      v: KVER
+    };
+    if(!/^[A-Za-z0-9_-]{4,24}$/.test(o.id)) return Promise.reject(new Error('bad-id'));
+    return hmac(canonKeeper(o)).then(function(sig){ o.sig = sig; return o; });
+  }
+  function acceptKeeper(raw){
+    if(!raw || raw.v !== KVER) return Promise.resolve(null);
+    if(!/^[0-9a-f]{64}$/.test(String(raw.sig || ''))) return Promise.resolve(null);
+    var o = {
+      id: String(raw.id || ''),
+      n: cleanNick(raw.n),
+      p: Math.max(0, Math.min(999999, Math.round(+raw.p || 0))),
+      t: Math.max(0, Math.min(99999, Math.round(+raw.t || 0))),
+      sv: Math.max(0, Math.min(9999, Math.round(+raw.sv || 0))),
+      d: (raw.d === 'easy' || raw.d === 'nightmare') ? raw.d : 'hard',
+      s: String(raw.s || ''),
+      ts: Math.max(0, Math.round(+raw.ts || 0)),
+      b: Math.round(+raw.b || 0),
+      v: KVER,
+      sig: String(raw.sig || '')
+    };
+    if(!/^[A-Za-z0-9_-]{4,24}$/.test(o.id)) return Promise.resolve(null);
+    if(!o.ts) return Promise.resolve(null);
+    if(o.ts > Date.now() + 5 * 60 * 1000) return Promise.resolve(null);
+    return hmac(canonKeeper(o)).then(function(sig){
+      var a = String(sig), b = String(o.sig), diff = 0;
+      if(a.length !== b.length) return null;
+      for(var i=0;i<a.length;i++) diff |= (a.charCodeAt(i) ^ b.charCodeAt(i));
+      return diff === 0 ? o : null;
+    }).catch(function(){ return null; });
+  }
   function topicFor(id, season){
     return NS + String(season || new Date().getFullYear()) + '/' + String(id);
   }
@@ -258,6 +307,9 @@
     setServerConfig: setServerConfig,
     accept: accept,
     acceptList: acceptList,
+    sealKeeper: sealKeeper,
+    acceptKeeper: acceptKeeper,
+    canonKeeper: canonKeeper,
     normalize: normalize,
     canon: canon,
     cleanNick: cleanNick,

@@ -96,31 +96,35 @@
     });
   }
 
-  function installGame() {
-    if (deferredPrompt) {
-      var promptEvent = deferredPrompt;
-      deferredPrompt = null;
-      promptEvent.prompt();
-      if (promptEvent.userChoice && promptEvent.userChoice.then) {
-        promptEvent.userChoice.then(function () { refreshInstallButton(); });
+  // 安装逻辑统一由 index.html 里的「安装到本机」模块处理（原生弹窗 + 分平台步骤）。
+  // 这里只在页面没有自带实现时兜底，避免两个 installGame/beforeinstallprompt 互相覆盖。
+  if (!window.installGame) {
+    function installGame() {
+      if (deferredPrompt) {
+        var promptEvent = deferredPrompt;
+        deferredPrompt = null;
+        promptEvent.prompt();
+        if (promptEvent.userChoice && promptEvent.userChoice.then) {
+          promptEvent.userChoice.then(function () { refreshInstallButton(); });
+        }
+        return;
       }
-      return;
+      showInstallHelp();
     }
-    showInstallHelp();
+
+    window.installGame = installGame;
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      refreshInstallButton();
+    });
+
+    window.addEventListener('appinstalled', function () {
+      deferredPrompt = null;
+      refreshInstallButton();
+    });
   }
-
-  window.installGame = installGame;
-
-  window.addEventListener('beforeinstallprompt', function (e) {
-    e.preventDefault();
-    deferredPrompt = e;
-    refreshInstallButton();
-  });
-
-  window.addEventListener('appinstalled', function () {
-    deferredPrompt = null;
-    refreshInstallButton();
-  });
 
   function updateOfflineTip() {
     if (!offlineTip) return;

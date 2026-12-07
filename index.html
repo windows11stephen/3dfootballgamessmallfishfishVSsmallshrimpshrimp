@@ -14,7 +14,7 @@
 <meta name="format-detection" content="telephone=no,address=no,email=no">
 <meta name="msapplication-TileColor" content="#0a0e16">
 <meta name="msapplication-TileImage" content="icons/icon-144-noface.png">
-<title>鱼虾足球游戏大战 · zhuj杯 · 3D 足球游戏 V1.0.1</title>
+<title>鱼虾足球游戏大战 · zhuj杯 · 3D 足球游戏 V1.0.5</title>
 <link rel="manifest" href="manifest.webmanifest?v=1.0.0-r2">
 <link rel="preload" href="js/three.min.js" as="script" fetchpriority="high">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -301,6 +301,264 @@
   #other-box .menu-list .diff-btn { width:100%; }
   #other-box .menu-list .diff-btn small { display:block; font-size:10px; font-weight:400; letter-spacing:0; color:#9fb6c9; margin-top:3px; }
   #other-box .future-note { margin-top:12px; font-size:11px; color:#7f92ad; line-height:1.7; }
+  /* ================= 阵型编辑 / 球员加点：战术室 UI ================= */
+  #formation-panel, #upgrade-panel { z-index:76;
+    background:
+      radial-gradient(820px 520px at 50% 8%, rgba(46,104,160,.28), transparent 62%),
+      radial-gradient(680px 420px at 50% 108%, rgba(255,184,60,.10), transparent 66%),
+      rgba(3,7,12,.955); }
+  #formation-panel.closing, #upgrade-panel.closing { opacity:0; transition:opacity .16s ease; animation:none !important; }
+  #formation-panel:not(.hidden), #upgrade-panel:not(.hidden) { animation:uiFadeIn .22s ease both; }
+  #formation-box, #upgrade-box { position:relative; text-align:center; color:#eaf4ff;
+    max-height:92vh; overflow:auto; padding:18px 18px 16px; border-radius:24px;
+    background:
+      radial-gradient(460px 220px at 8% -8%, rgba(94,190,255,.16), transparent 68%),
+      radial-gradient(420px 240px at 102% -4%, rgba(255,205,80,.12), transparent 70%),
+      linear-gradient(180deg, rgba(19,28,44,.985), rgba(6,11,19,.995)) padding-box,
+      linear-gradient(142deg, rgba(255,216,110,.78), rgba(96,190,255,.22) 42%, rgba(255,216,110,.3)) border-box;
+    border:1px solid transparent;
+    box-shadow:0 34px 100px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.09);
+    scrollbar-width:thin; scrollbar-color:rgba(120,190,255,.35) transparent; }
+  #formation-box { width:min(790px,94vw); }
+  #upgrade-box { width:min(680px,94vw); }
+  #formation-box::-webkit-scrollbar, #upgrade-box::-webkit-scrollbar { width:6px; }
+  #formation-box::-webkit-scrollbar-thumb, #upgrade-box::-webkit-scrollbar-thumb { background:rgba(120,190,255,.3); border-radius:6px; }
+  #formation-panel:not(.hidden) #formation-box { animation:uiPanelIn .48s cubic-bezier(.16,1,.3,1) both; }
+  #upgrade-panel:not(.hidden) #upgrade-box { animation:uiPanelIn .48s cubic-bezier(.16,1,.3,1) both; }
+  #formation-panel.closing #formation-box, #upgrade-panel.closing #upgrade-box { animation:uiPanelOut .17s ease forwards; }
+  .ui-head { display:flex; align-items:center; gap:12px; text-align:left; margin:0 0 5px; padding:0 1px; }
+  .ui-emblem { flex:0 0 46px; width:46px; height:46px; border-radius:15px; display:grid; place-items:center; font-size:23px;
+    background:linear-gradient(145deg, rgba(255,216,104,.24), rgba(92,184,255,.10));
+    border:1px solid rgba(255,220,120,.4); box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 8px 22px rgba(0,0,0,.38);
+    animation:uiEmblemFloat 3.4s ease-in-out infinite; }
+  .ui-title-wrap { min-width:0; flex:1; }
+  .ui-title-wrap h2 { margin:0 !important; font-size:22px !important; letter-spacing:2px !important; line-height:1.15;
+    background:linear-gradient(100deg,#fff7d6 4%,#ffd35a 34%,#fff7d6 52%,#ffb84d 76%,#fff7d6 96%);
+    background-size:230% 100%; -webkit-background-clip:text; background-clip:text; color:transparent !important;
+    animation:uiTitleSheen 5.5s linear infinite; }
+  .ui-title-wrap span { display:block; margin-top:2px; font-size:8.5px; font-weight:800; letter-spacing:3.5px; color:#7894b4; }
+  .ui-close { flex:0 0 32px; width:32px; height:32px; margin-left:2px; border-radius:50%; cursor:pointer;
+    border:1px solid rgba(150,190,230,.24); background:rgba(255,255,255,.045); color:#bcd4ea; font-size:15px; line-height:1;
+    transition:transform .16s, background .16s, border-color .16s, color .16s; }
+  .ui-close:hover { transform:rotate(90deg); background:rgba(255,100,100,.16); border-color:rgba(255,120,120,.45); color:#ffd7d7; }
+  #formation-box .sub, #upgrade-box .sub { margin:0 2px 10px; font-size:11px; line-height:1.65; color:#8fa9c4; }
+  .form-current { color:#ffd98a; font-weight:800; }
+  .m-only { display:none; }
+  .ui-primary { width:100%; margin-top:4px; padding:11px 14px; border-radius:13px; cursor:pointer; border:1px solid rgba(255,218,110,.48);
+    background:linear-gradient(180deg, rgba(255,214,96,.2), rgba(232,158,36,.10)); color:#ffe8a4; font-weight:900;
+    font-size:13px; letter-spacing:2px; transition:transform .16s, box-shadow .16s, background .16s; }
+  .ui-primary:hover { transform:translateY(-1px); background:linear-gradient(180deg, rgba(255,220,110,.3), rgba(232,158,36,.14));
+    box-shadow:0 10px 26px rgba(255,180,50,.16); }
+  .ui-primary:active { transform:scale(.985); }
+
+  /* ---- 阵型编辑 ---- */
+  .form-layout { display:grid; grid-template-columns:minmax(0,1fr) 238px; gap:16px; align-items:start; }
+  .form-main { min-width:0; }
+  .form-stage { position:relative; width:max-content; max-width:100%; margin:0 auto; padding:6px; border-radius:17px;
+    background:linear-gradient(145deg, rgba(255,255,255,.07), rgba(0,0,0,.18));
+    border:1px solid rgba(140,200,255,.2); box-shadow:0 14px 36px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.08); }
+  #form-canvas { display:block; width:360px; max-width:100%; height:auto; border-radius:12px; touch-action:none; cursor:grab;
+    border:1px solid rgba(160,220,255,.24); box-shadow:0 4px 18px rgba(0,0,0,.48); }
+  #form-canvas.dragging { cursor:grabbing; }
+  .stage-tag { position:absolute; left:12px; padding:2px 7px; border-radius:7px; font-size:9px; font-weight:800; letter-spacing:1px;
+    color:#eafff0; background:rgba(5,20,12,.55); border:1px solid rgba(255,255,255,.16); pointer-events:none; }
+  .stage-tag.top { top:12px; }
+  .stage-tag.bottom { bottom:12px; }
+  #form-pick { display:flex; align-items:center; justify-content:center; gap:7px; min-height:22px; margin:9px 0 0;
+    font-size:11.5px; color:#cfe6ff; }
+  .pick-dot { width:7px; height:7px; border-radius:50%; background:#ffd35a; box-shadow:0 0 10px rgba(255,210,80,.8);
+    animation:uiDotPulse 1.6s ease-in-out infinite; }
+  .form-status[data-role="GK"] .pick-dot { background:#ffd23c; }
+  .form-status[data-role="DF"] .pick-dot { background:#4ec3ff; box-shadow:0 0 10px rgba(78,195,255,.8); }
+  .form-status[data-role="MF"] .pick-dot { background:#9fff7a; box-shadow:0 0 10px rgba(159,255,122,.8); }
+  .form-status[data-role="ST"] .pick-dot { background:#ff7a7a; box-shadow:0 0 10px rgba(255,122,122,.8); }
+  .pick-dirty { display:none; padding:1px 6px; border-radius:6px; font-size:9px; font-weight:800; letter-spacing:.5px;
+    color:#ffcf77; background:rgba(255,180,60,.12); border:1px solid rgba(255,190,80,.25); }
+  .form-status.dirty .pick-dirty { display:inline-block; animation:uiDirtyBlink 1.8s ease-in-out infinite; }
+  .form-side { display:grid; gap:11px; align-content:start; text-align:left; }
+  .side-block { padding:9px 10px 10px; border-radius:14px; background:rgba(255,255,255,.032);
+    border:1px solid rgba(255,255,255,.07); }
+  .side-title { display:flex; align-items:baseline; justify-content:space-between; margin:0 1px 7px;
+    color:#b9d4ee; font-size:10px; font-weight:800; letter-spacing:1.5px; }
+  .side-title small { color:#7088a2; font-size:8.5px; font-weight:600; letter-spacing:0; }
+  .slot-list { display:grid; gap:6px; }
+  .slot-btn { position:relative; width:100%; padding:7px 10px; border-radius:11px; cursor:pointer; text-align:left;
+    border:1px solid rgba(110,180,240,.24); background:linear-gradient(180deg, rgba(58,118,176,.14), rgba(20,38,62,.16));
+    color:#d9edff; transition:transform .16s, border-color .16s, box-shadow .16s, background .16s; }
+  .slot-btn b { display:block; font-size:11.5px; letter-spacing:.5px; }
+  .slot-btn small { display:block; margin-top:2px; font-size:8.5px; color:#7f9bb8; }
+  .slot-btn:hover { transform:translateX(2px); border-color:rgba(120,205,255,.48); background:rgba(60,140,210,.18); }
+  .slot-btn.sel { border-color:rgba(255,214,90,.62); background:linear-gradient(90deg, rgba(255,210,74,.16), rgba(255,170,40,.04));
+    box-shadow:0 0 0 1px rgba(255,214,90,.18), 0 6px 16px rgba(255,180,50,.1); }
+  .slot-btn.sel::after { content:'使用中'; position:absolute; right:8px; top:50%; transform:translateY(-50%);
+    font-size:8px; font-weight:800; color:#ffd35a; }
+  .slot-btn.empty { border-style:dashed; color:#9cb1c7; }
+  .slot-btn.saved { border-color:rgba(120,255,170,.55); background:rgba(70,210,130,.12); }
+  .preset-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .preset-btn { padding:7px 4px; border-radius:10px; cursor:pointer; border:1px solid rgba(110,180,240,.22);
+    background:rgba(255,255,255,.035); color:#cfe6ff; font-size:10.5px; font-weight:800; letter-spacing:.5px;
+    transition:transform .15s, background .15s, border-color .15s; }
+  .preset-btn:hover { transform:translateY(-1px); background:rgba(70,150,225,.18); border-color:rgba(120,205,255,.45); }
+  .preset-btn:active { transform:scale(.96); }
+  .save-row { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; }
+  .save-btn { padding:7px 2px; border-radius:9px; cursor:pointer; border:1px solid rgba(255,210,80,.24);
+    background:rgba(255,190,60,.05); color:#ffe3a0; font-size:10px; font-weight:800; transition:transform .15s, background .15s; }
+  .save-btn:hover { transform:translateY(-1px); background:rgba(255,190,60,.14); }
+  .save-btn.saved { color:#c9ffe0; border-color:rgba(110,255,170,.5); background:rgba(60,210,130,.14); }
+  .role-legend { display:grid; grid-template-columns:1fr 1fr; gap:5px 7px; }
+  .role-legend span { display:flex; align-items:center; gap:5px; font-size:9px; color:#9fb6c9; }
+  .role-legend .lg { width:7px; height:7px; border-radius:50%; box-shadow:0 0 7px rgba(255,255,255,.16); }
+  .role-legend .gk { background:#ffd23c; }
+  .role-legend .df { background:#4ec3ff; }
+  .role-legend .mf { background:#9fff7a; }
+  .role-legend .st { background:#ff7a7a; }
+
+  /* ---- 球员加点 ---- */
+  .reward-strip { display:flex; justify-content:center; gap:6px; flex-wrap:wrap; margin:0 0 8px; }
+  .reward-strip span { padding:3px 8px; border-radius:8px; font-size:9px; color:#8fa8c2;
+    background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.06); }
+  .reward-strip b { color:#ffd98a; font-size:10px; }
+  .coin-bar { position:relative; display:flex; align-items:center; justify-content:center; gap:9px; width:max-content;
+    margin:0 auto 12px; padding:8px 18px 8px 12px; border-radius:17px;
+    background:linear-gradient(180deg, rgba(255,210,74,.15), rgba(255,166,36,.055));
+    border:1px solid rgba(255,210,80,.34); box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 10px 26px rgba(0,0,0,.24); }
+  .coin-orb { width:35px; height:35px; border-radius:50%; display:grid; place-items:center; font-size:19px;
+    background:radial-gradient(circle at 34% 28%, #fff1b8, #ffc63c 52%, #c98712);
+    border:1px solid rgba(255,240,180,.8); box-shadow:0 3px 10px rgba(180,110,0,.4), inset 0 1px 2px rgba(255,255,255,.7);
+    animation:uiCoinBob 2.6s ease-in-out infinite; }
+  .coin-bar::after { content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+    background:linear-gradient(112deg, transparent 32%, rgba(255,255,255,.16) 48%, transparent 64%);
+    background-size:240% 100%; animation:uiCoinShine 4.4s linear infinite; }
+  #coin-num { font-size:27px; line-height:1; font-weight:900; color:#ffe9a6; font-variant-numeric:tabular-nums;
+    text-shadow:0 2px 0 rgba(120,70,0,.35); }
+  .coin-bar small { font-size:10px; color:#b99a63; font-weight:700; letter-spacing:1px; }
+  .coin-bar.bump { animation:uiCoinBump .44s cubic-bezier(.2,.9,.3,1.3); }
+  #upg-list { text-align:left; }
+  .upg-picker { display:grid; grid-template-columns:repeat(11,minmax(0,1fr)); gap:5px; margin:0 0 10px; }
+  .upg-chip { --rc:#9fc9ea; position:relative; height:50px; padding:3px 1px 2px; border-radius:11px; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.035); color:#d9ecff;
+    transition:transform .16s, border-color .16s, background .16s, box-shadow .16s;
+    animation:uiChipIn .34s cubic-bezier(.2,.9,.25,1.15) both; animation-delay:calc(var(--i) * 18ms); }
+  .upg-chip b { font-size:14px; line-height:1; color:var(--rc); }
+  .upg-chip small { font-size:7.5px; color:#7f97b0; letter-spacing:.5px; }
+  .upg-chip[data-role="GK"] { --rc:#ffd23c; }
+  .upg-chip[data-role="DF"] { --rc:#5fc8ff; }
+  .upg-chip[data-role="MF"] { --rc:#9dff86; }
+  .upg-chip[data-role="ST"] { --rc:#ff8a8a; }
+  .upg-chip:hover { transform:translateY(-2px); border-color:rgba(150,210,255,.34); background:rgba(80,160,235,.12); }
+  .upg-chip.on { border-color:rgba(255,214,90,.72); background:linear-gradient(180deg, rgba(255,210,74,.18), rgba(255,160,40,.05));
+    box-shadow:0 0 0 1px rgba(255,214,90,.16), 0 7px 18px rgba(255,180,50,.13); transform:translateY(-2px); }
+  .upg-chip.on::after { content:''; position:absolute; left:22%; right:22%; bottom:3px; height:2px; border-radius:2px;
+    background:#ffd35a; box-shadow:0 0 8px rgba(255,210,74,.8); }
+  .chip-up { position:absolute; right:3px; top:3px; padding:0 2px; border-radius:4px; font-style:normal;
+    font-size:7px; line-height:1.45; font-weight:900; color:#ffd35a; background:rgba(255,210,74,.13); }
+  .upg-detail { position:relative; padding:12px; border-radius:17px;
+    background:linear-gradient(180deg, rgba(35,58,86,.42), rgba(10,18,30,.55));
+    border:1px solid rgba(120,190,255,.16); box-shadow:inset 0 1px 0 rgba(255,255,255,.055);
+    animation:uiDetailIn .3s cubic-bezier(.2,.9,.25,1.12) both; overflow:clip; }
+  .upg-detail.no-in { animation:none; }
+  .upg-detail::before { content:''; position:absolute; width:180px; height:180px; right:-70px; top:-100px; border-radius:50%;
+    background:radial-gradient(circle, rgba(255,210,74,.10), transparent 68%); pointer-events:none; }
+  .upg-detail-head { display:flex; align-items:center; gap:11px; margin:0 1px 4px; }
+  .upg-avatar { --rc:#5fc8ff; flex:0 0 48px; width:48px; height:48px; border-radius:15px; display:grid; place-items:center;
+    font-size:22px; font-weight:900; color:#08131f; background:linear-gradient(145deg, #d8f1ff, var(--rc));
+    border:1px solid rgba(255,255,255,.45); box-shadow:0 7px 18px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.8); }
+  .upg-avatar[data-role="GK"] { --rc:#ffd23c; }
+  .upg-avatar[data-role="DF"] { --rc:#5fc8ff; }
+  .upg-avatar[data-role="MF"] { --rc:#9dff86; }
+  .upg-avatar[data-role="ST"] { --rc:#ff8a8a; }
+  .upg-detail-name { flex:1; min-width:0; }
+  .upg-detail-name b { display:block; font-size:16px; color:#f1f8ff; letter-spacing:.5px; }
+  .upg-detail-name small { display:block; margin-top:2px; font-size:9px; color:#819bb5; letter-spacing:1px; }
+  .upg-total { padding:3px 8px; border-radius:8px; font-size:9px; font-weight:800; color:#ffd98a;
+    background:rgba(255,210,74,.09); border:1px solid rgba(255,210,74,.2); white-space:nowrap; }
+  .upg-stat { --st:#ffd35a; display:flex; align-items:center; gap:9px; margin-top:7px; padding:8px 9px;
+    border-radius:13px; background:rgba(255,255,255,.032); border:1px solid rgba(255,255,255,.065);
+    transition:background .18s, border-color .18s, transform .18s; }
+  .upg-stat[data-key="speed"] { --st:#5fd4ff; }
+  .upg-stat[data-key="stamina"] { --st:#8dff9a; }
+  .upg-stat:hover { background:rgba(255,255,255,.05); border-color:rgba(255,255,255,.12); }
+  .upg-stat.bought { animation:uiStatFlash .6s ease both; }
+  .stat-icon { flex:0 0 31px; width:31px; height:31px; border-radius:10px; display:grid; place-items:center;
+    font-size:15px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08); }
+  .stat-main { flex:1; min-width:0; }
+  .stat-line { display:flex; align-items:center; gap:7px; }
+  .stat-line b { font-size:11.5px; color:#e8f3ff; letter-spacing:.3px; }
+  .stat-now { margin-left:auto; font-size:9px; font-weight:800; color:var(--st); white-space:nowrap; }
+  .pips { display:flex; gap:3px; margin:5px 0 3px; }
+  .pip { flex:1; height:7px; border-radius:4px; background:rgba(255,255,255,.075);
+    box-shadow:inset 0 1px 1px rgba(0,0,0,.22); }
+  .pip.on { background:linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 58%), var(--st);
+    box-shadow:0 0 8px rgba(255,255,255,.18); }
+  .pip.just { animation:uiPipPop .55s cubic-bezier(.2,.9,.25,1.5) both; }
+  .stat-tip { font-size:8.5px; color:#7f97b0; line-height:1.35; }
+  .upg-buy { flex:0 0 86px; min-height:42px; padding:5px 6px; border-radius:11px; cursor:pointer;
+    border:1px solid rgba(255,210,74,.42); background:linear-gradient(180deg, rgba(255,210,74,.18), rgba(230,150,30,.08));
+    color:#ffe7a0; font-weight:800; font-size:9px; line-height:1.25; transition:transform .15s, box-shadow .15s, background .15s; }
+  .upg-buy b { display:block; font-size:14px; line-height:1.1; }
+  .upg-buy:hover:not(:disabled) { transform:translateY(-1px); background:linear-gradient(180deg, rgba(255,215,95,.28), rgba(230,150,30,.12));
+    box-shadow:0 7px 18px rgba(255,180,50,.17); }
+  .upg-buy:active:not(:disabled) { transform:scale(.96); }
+  .upg-buy:disabled { cursor:default; color:#73869a; border-color:rgba(255,255,255,.09);
+    background:rgba(255,255,255,.025); }
+  .upg-buy:disabled b { color:#8b9aab; font-size:11px; }
+  .upg-buy.deny { animation:uiShake .33s ease; }
+  #upgrade-box > .ui-primary { width:min(280px,100%); margin:12px auto 0; display:block; }
+  #upgrade-box > .sub { margin-bottom:7px; }
+  .upg-fly { position:fixed; z-index:9999; transform:translate(-50%,-50%); pointer-events:none;
+    font-size:16px; font-weight:900; color:#ffd35a; text-shadow:0 2px 10px rgba(0,0,0,.9);
+    will-change:transform,opacity; }
+  @media (max-width:760px){
+    .form-layout { grid-template-columns:1fr; gap:10px; }
+    #form-canvas { width:min(330px,84vw); }
+    .form-side { grid-template-columns:1fr 1fr; gap:8px; }
+    .form-side .side-block:first-child { grid-column:1 / -1; }
+    .form-side .side-block:first-child .slot-list { grid-template-columns:repeat(3,1fr); }
+    .form-side .side-block:first-child .slot-btn.sel::after { display:none; }
+    .form-side > .ui-primary { grid-column:1 / -1; }
+  }
+  @media (max-width:520px){
+    #formation-box, #upgrade-box { padding:14px 12px 13px; border-radius:20px; }
+    .ui-emblem { flex-basis:40px; width:40px; height:40px; font-size:20px; border-radius:13px; }
+    .ui-title-wrap h2 { font-size:19px !important; }
+    .ui-title-wrap span { font-size:7.5px; letter-spacing:2.5px; }
+    #formation-box .sub, #upgrade-box .sub { font-size:10px; }
+    .m-only { display:inline; }
+    .form-side { grid-template-columns:1fr; }
+    .form-side .side-block:first-child { grid-column:auto; }
+    .form-side .side-block:first-child .slot-list { grid-template-columns:1fr; }
+    .upg-picker { grid-template-columns:repeat(6,1fr); }
+    .upg-chip { height:44px; }
+    .upg-stat { gap:7px; padding:7px; }
+    .stat-icon { flex-basis:27px; width:27px; height:27px; font-size:13px; border-radius:8px; }
+    .upg-buy { flex-basis:72px; font-size:8px; }
+    .upg-buy b { font-size:12px; }
+    .stat-line b { font-size:10.5px; }
+    .stat-tip { font-size:8px; }
+    .upg-total { display:none; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    #formation-panel *, #upgrade-panel * { animation-duration:.001s !important; animation-iteration-count:1 !important; transition-duration:.001s !important; }
+  }
+  @keyframes uiFadeIn { from{opacity:0} to{opacity:1} }
+  @keyframes uiPanelIn { 0%{opacity:0; transform:translateY(22px) scale(.965)} 100%{opacity:1; transform:none} }
+  @keyframes uiPanelOut { to{opacity:0; transform:translateY(10px) scale(.985)} }
+  @keyframes uiTitleSheen { to{background-position:-230% 0} }
+  @keyframes uiEmblemFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+  @keyframes uiDotPulse { 0%,100%{opacity:.55; transform:scale(.85)} 50%{opacity:1; transform:scale(1.1)} }
+  @keyframes uiDirtyBlink { 0%,100%{opacity:.55} 50%{opacity:1} }
+  @keyframes uiChipIn { from{opacity:0; transform:translateY(9px) scale(.9)} to{opacity:1; transform:none} }
+  @keyframes uiDetailIn { from{opacity:0; transform:translateY(7px) scale(.99)} to{opacity:1; transform:none} }
+  @keyframes uiCoinBob { 0%,100%{transform:translateY(0) rotate(-4deg)} 50%{transform:translateY(-3px) rotate(4deg)} }
+  @keyframes uiCoinShine { 0%{background-position:180% 0} 100%{background-position:-80% 0} }
+  @keyframes uiCoinBump { 0%{transform:scale(1)} 35%{transform:scale(1.07)} 100%{transform:scale(1)} }
+  @keyframes uiStatFlash { 0%{box-shadow:0 0 0 0 rgba(255,210,74,0)} 32%{background:rgba(255,210,74,.11);
+    border-color:rgba(255,210,74,.32); box-shadow:0 0 0 3px rgba(255,210,74,.10), 0 0 26px rgba(255,190,60,.16)} 100%{} }
+  @keyframes uiPipPop { 0%{transform:scaleX(.2); filter:brightness(2)} 60%{transform:scaleX(1.15)} 100%{transform:scaleX(1)} }
+  @keyframes uiShake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-3px)} 50%{transform:translateX(3px)} 75%{transform:translateX(-2px)} }
+  #end-coins { color:#ffe08a; font-size:14px; margin-top:2px; }
+  #end-coins:empty { display:none; }
   /* 关卡模式 */
   #level-panel { z-index:74; }
   #level-box { width:min(760px,94vw); max-height:calc(100vh - 28px); overflow:auto; padding:20px 22px; border-radius:20px;
@@ -644,7 +902,7 @@
 
 <!-- HUD -->
 <div id="scoreboard" class="hud">
-  <div id="tournament-tag">🏆 zhuj杯 · 足球冠军赛 <span style="font-size:10px;opacity:.75">V1.0.1</span></div>
+  <div id="tournament-tag">🏆 zhuj杯 · 足球冠军赛 <span style="font-size:10px;opacity:.75">V1.0.5</span></div>
   <div id="sb-card">
     <span id="teamA-name" class="teamname"><span class="badge">🐟</span>小鱼鱼</span>
     <span id="scoreA" class="score">0</span>
@@ -713,7 +971,7 @@
 <div id="menu" class="overlay">
   <div id="brand-trophy">🏆</div>
   <div id="menu-title">zhuj杯</div>
-  <div id="menu-sub">鱼虾足球游戏大战 · 🐟 小鱼鱼 VS 🦐 小虾虾 · 11v11 / 3v3 · 100 关挑战 · 守门员模式 · V1.0.1</div>
+  <div id="menu-sub">鱼虾足球游戏大战 · 🐟 小鱼鱼 VS 🦐 小虾虾 · 11v11 / 3v3 · 100 关挑战 · 守门员模式 · V1.0.5</div>
   <div class="team-cards">
     <div id="cardA" class="team-card selA" onclick="selectTeam(0)">
       <div class="flag">🐟</div>
@@ -814,7 +1072,7 @@
 <div id="rank-panel" class="overlay hidden">
   <div id="rank-box">
     <h2>🏅 排位赛 · 2027 新赛季</h2>
-    <div class="sub">固定规则：小鱼鱼队 · 困难模式（规则保持原样）· 全场约 3 分钟<br>2027 赛季导入规则：2026 老赛季中进球数 &lt; 30 的最高分自动导入；已有 2027 成绩的玩家不覆盖<br>得分 = 进球 × 100 + 净胜球 × 10（净胜球为负按 0 计）· 进球数封顶 30<br><span style="font-size:11px;color:#9fc9ff">榜单公开，请勿使用真实个人信息作为昵称；违规内容可 <a href="report.html?type=online" target="_blank" style="color:#ffd24a">举报</a>。</span></div>
+    <div class="sub">固定规则：小鱼鱼队 · 困难模式（完整 11v11）· 全场约 3 分钟<br>2027 赛季导入规则：2026 老赛季的最高分自动导入（2026 进球 >30 的异常成绩不导入）；已有 2027 成绩的玩家不覆盖<br>得分 = 进球 × 100 + 净胜球 × 10（净胜球为负按 0 计）· <b>2027 赛季进球数不封顶，高分照常上榜</b><br><span style="font-size:11px;color:#9fc9ff">榜单公开，请勿使用真实个人信息作为昵称；违规内容可 <a href="report.html?type=online" target="_blank" style="color:#ffd24a">举报</a>。</span></div>
     <div class="rank-line"><span style="font-size:13px;color:#ffe9a8;white-space:nowrap">昵称</span>
       <input id="rank-nick" maxlength="10" placeholder="你的昵称"></div>
     <div class="rank-line">
@@ -840,6 +1098,9 @@
     <div class="sub">守门员、阵容、操作和以后新增的内容都收在这里；主菜单固定 8 个入口。</div>
     <div class="menu-list">
       <button class="diff-btn" onclick="closeOther();openKeeper()">🧤 守门员模式<small>你只当门将，扑出 3/7/11 人围攻 · 休闲 / 无尽 / 守门排位</small></button>
+      <button class="diff-btn" onclick="closeOther();startTraining()">🎯 训练场<small>不限时、对手不逼抢，只留门将扑救；练射门、练传球</small></button>
+      <button class="diff-btn" id="btn-formation" onclick="closeOther();openFormation()">🧩 阵型编辑<small>拖动 11 个点位，完全自定义站位 · 可存 3 套，下一场生效</small></button>
+      <button class="diff-btn" id="btn-upgrade" onclick="closeOther();openUpgrade()">💰 球员加点<small id="coin-hint">鱼币：0 · 每个球员单独加射门/速度/体力</small></button>
       <button class="diff-btn" onclick="closeOther();toggleSquad()">📋 双方阵容</button>
       <button class="diff-btn" onclick="closeOther();openKeys()">⌨️ 操作设置</button>
       <button class="diff-btn" id="btn-install" hidden onclick="installGame()">📲 安装到本机<small>浏览器打开时显示；没有系统弹窗会给出安装步骤</small></button>
@@ -848,6 +1109,77 @@
       <button class="diff-btn" onclick="closeOther()">返回</button>
     </div>
     <div class="future-note">以后新增的模式会继续放在这里，不再挤主菜单。</div>
+  </div>
+</div>
+
+<!-- 阵型编辑：11 个点自由拖动，存 3 套自定义 -->
+<div id="formation-panel" class="overlay hidden">
+  <div id="formation-box">
+    <div class="ui-head">
+      <div class="ui-emblem">🧩</div>
+      <div class="ui-title-wrap"><h2>阵型编辑</h2><span>FORMATION LAB</span></div>
+      <button class="ui-close" onclick="closeFormation()" aria-label="关闭">✕</button>
+    </div>
+    <div class="sub"><b id="form-current" class="form-current">当前：4-3-3 标准</b> · 拖动 11 个点位摆开球站位，1 号是门将；松手落位，可存 3 套自定义阵型，下一场开球生效。</div>
+    <div class="form-layout">
+      <div class="form-main">
+        <div class="form-stage">
+          <canvas id="form-canvas" width="320" height="440"></canvas>
+          <div class="stage-tag top">对方半场 ↑</div>
+          <div class="stage-tag bottom">本方半场 ↓</div>
+        </div>
+        <div id="form-pick" class="form-status">
+          <span class="pick-dot"></span><span id="form-pick-text">点一个圆点开始调整</span><span class="pick-dirty">未保存</span>
+        </div>
+      </div>
+      <div class="form-side">
+        <div class="side-block">
+          <div class="side-title">读取存档<small>3 套</small></div>
+          <div class="slot-list" id="form-slots"></div>
+        </div>
+        <div class="side-block">
+          <div class="side-title">快速预设<small>一键铺开</small></div>
+          <div class="preset-grid">
+            <button class="preset-btn" onclick="formLoadPreset('433')">4-3-3</button>
+            <button class="preset-btn" onclick="formLoadPreset('442')">4-4-2</button>
+            <button class="preset-btn" onclick="formLoadPreset('press')">高位逼抢</button>
+            <button class="preset-btn" onclick="formLoadPreset('reset')">↺ 重置</button>
+          </div>
+        </div>
+        <div class="side-block">
+          <div class="side-title">保存到<small>覆盖槽位</small></div>
+          <div class="save-row" id="form-save-row"></div>
+        </div>
+        <div class="side-block legend-block">
+          <div class="side-title">角色颜色<small>拖动只改站位</small></div>
+          <div class="role-legend">
+            <span><i class="lg gk"></i>门将</span><span><i class="lg df"></i>后卫</span>
+            <span><i class="lg mf"></i>中场</span><span><i class="lg st"></i>前锋</span>
+          </div>
+        </div>
+        <button class="ui-primary" onclick="closeFormation()">完成</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 球员加点：每个球员单独用鱼币升级 -->
+<div id="upgrade-panel" class="overlay hidden">
+  <div id="upgrade-box">
+    <div class="ui-head">
+      <div class="ui-emblem">🐟</div>
+      <div class="ui-title-wrap"><h2>球员加点</h2><span>FISH COIN LAB</span></div>
+      <button class="ui-close" onclick="closeUpgrade()" aria-label="关闭">✕</button>
+    </div>
+    <div class="sub">每个球员单独加点，下一场开球生效；<br class="m-only">赢球发币，困难/噩梦每球额外加币，输赢都算。</div>
+    <div class="reward-strip">
+      <span>简单 <b>25</b></span>
+      <span>困难 <b>50</b> + 每球 1</span>
+      <span>噩梦 <b>70</b> + 每球 2</span>
+    </div>
+    <div class="coin-bar" id="coin-balance"><span class="coin-orb">🪙</span><b id="coin-num">0</b><small>鱼币</small></div>
+    <div id="upg-list"></div>
+    <button class="ui-primary" onclick="closeUpgrade()">完成</button>
   </div>
 </div>
 
@@ -924,6 +1256,8 @@
 <div id="pause" class="overlay hidden">
   <div style="font-size:52px;font-weight:900;letter-spacing:6px;margin-bottom:26px">⏸ 已暂停</div>
   <button class="btn-primary" style="font-size:18px;padding:12px 44px" onclick="togglePause()">继续比赛</button>
+  <button class="btn-primary" style="margin-top:12px;font-size:16px;padding:10px 34px;background:rgba(255,90,90,.16);color:#ffb3b3;border:1px solid rgba(255,90,90,.5)" onclick="exitToMenu()">退出比赛 · 回主菜单</button>
+  <div style="margin-top:14px;font-size:12px;color:#8fa6bd">退出后本场成绩不结算（排位赛请先踢完）</div>
 </div>
 
 <!-- 阵容面板 -->
@@ -937,10 +1271,13 @@
     <div class="final" id="end-title">比赛结束</div>
     <div class="final" id="end-score" style="font-size:44px">0 : 0</div>
     <div class="msg" id="end-msg"></div>
+    <div id="end-coins"></div>
     <div id="end-log"></div>
     <button class="btn-primary" style="font-size:18px;padding:12px 44px" onclick="restartMatch()">再 来 一 局</button>
     <button id="btn-rank-end" class="hidden" style="margin-top:10px;font-size:15px;padding:9px 26px;border-radius:12px;cursor:pointer;
       background:rgba(255,210,90,.16);color:#ffe9a8;border:1px solid rgba(255,210,90,.5)" onclick="rankBackToMenu()">🏅 查看排位榜</button>
+    <button id="btn-share" style="margin-top:10px;font-size:15px;padding:9px 26px;border-radius:12px;cursor:pointer;
+      background:rgba(80,200,255,.14);color:#c9efff;border:1px solid rgba(80,200,255,.45)" onclick="shareResult()">📷 保存战绩图</button>
   </div>
 </div>
 
@@ -985,6 +1322,105 @@ const FORMATION_3V3 = [
   { x:-18, z:0,  role:'DF' },
   { x: 14, z:0,  role:'ST' }
 ];
+// 可选阵型（只影响我方 11 人站位，对手保持基础阵型；数值都已收在球场内）
+const FORMATION_PRESETS = {
+  '433': [
+    [-46, 0,'GK'], [-21,-25,'DF'], [-17, -9,'DF'], [-17,  9,'DF'], [-21,25,'DF'],
+    [ -1,-16,'MF'], [  3,  0,'MF'], [ -1, 16,'MF'],
+    [ 25,-20,'ST'], [ 27,  0,'ST'], [ 25, 20,'ST']
+  ],
+  '442': [
+    [-46, 0,'GK'], [-22,-27,'DF'], [-18, -9,'DF'], [-18,  9,'DF'], [-22,27,'DF'],
+    [  0,-30,'MF'], [  0,-10,'MF'], [  0, 10,'MF'], [  0, 30,'MF'],
+    [ 24,-10,'ST'], [ 24, 10,'ST']
+  ],
+  'press': [
+    [-46, 0,'GK'], [ -8,-24,'DF'], [ -4, -8,'DF'], [ -4,  8,'DF'], [ -8,24,'DF'],
+    [ 14,-18,'MF'], [ 18,  0,'MF'], [ 14, 18,'MF'],
+    [ 32,-20,'ST'], [ 34,  0,'ST'], [ 32, 20,'ST']
+  ]
+};
+const FORMATION_NAMES = { '433':'4-3-3 标准', '442':'4-4-2 双前锋', 'press':'高位逼抢 4-3-3' };
+
+// ---------------- 鱼币 / 球员单独加点 / 自定义阵型 ----------------
+// 鱼币只存本机（和排位本机榜同一个思路），不参与联机、不上传。
+// 每个球员按队伍编号（1~11 号）单独记录三项加点的额外等级（0~4，即 Lv1~Lv5）。
+const UPG_MAX = 4;
+const UPG_COST = [40, 60, 90, 130];       // 升到 Lv2/3/4/5 各要多少鱼币
+const UPG_KEYS = ['shoot', 'speed', 'stamina'];
+const UPG_DEFS = {
+  shoot:   { name:'射门力度', icon:'⚽', step:0.06, tip:'每级 +6% 射门力量' },
+  speed:   { name:'移动速度', icon:'💨', step:0.02, tip:'每级 +2% 跑动速度' },
+  stamina: { name:'体力',     icon:'🔋', step:0.08, tip:'每级冲刺消耗 -7.4%' }
+};
+let fishCoins = 0;
+let playerUpg = Object.create(null);
+let customForms = Object.create(null);   // c1/c2/c3 → 11 × [x,z,role]
+
+function saveJson(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(_){} }
+function clampFormX(x){ return Math.max(-HALF_W + 2, Math.min(HALF_W - 2, x)); }
+function clampFormZ(z){ return Math.max(-HALF_H + 2, Math.min(HALF_H - 2, z)); }
+function sanitizeForm(v){
+  if(!Array.isArray(v) || v.length !== 11) return null;
+  const out = [];
+  for(let i=0;i<11;i++){
+    const pt = v[i];
+    if(!pt || !isFinite(pt[0]) || !isFinite(pt[1])) return null;
+    const role = (pt[2] === 'GK' || pt[2] === 'DF' || pt[2] === 'MF' || pt[2] === 'ST') ? pt[2] : FORMATION[i][2];
+    out.push([ clampFormX(+pt[0]), clampFormZ(+pt[1]), role ]);
+  }
+  return out;
+}
+(function(){
+  try{
+    const c = parseInt(localStorage.getItem('zhuj_fish_coins_v1') || '0', 10);
+    fishCoins = Math.max(0, Math.min(100000000, isFinite(c) ? c : 0));
+  }catch(_){}
+  try{
+    const o = JSON.parse(localStorage.getItem('zhuj_player_upg_v1') || '{}');
+    if(o && typeof o === 'object') playerUpg = o;
+  }catch(_){}
+  try{
+    const o = JSON.parse(localStorage.getItem('zhuj_custom_form_v1') || '{}');
+    if(o && typeof o === 'object'){
+      for(const k of ['c1','c2','c3']){ const f = sanitizeForm(o[k]); if(f) customForms[k] = f; }
+    }
+  }catch(_){}
+})();
+function saveCoins(){ try{ localStorage.setItem('zhuj_fish_coins_v1', String(fishCoins)); }catch(_){} }
+function saveUpgrades(){ saveJson('zhuj_player_upg_v1', playerUpg); }
+function saveCustomForms(){ saveJson('zhuj_custom_form_v1', customForms); }
+function upgExtra(idx, key){
+  const o = playerUpg[idx];
+  const v = o ? parseInt(o[key] || 0, 10) : 0;
+  return Math.max(0, Math.min(UPG_MAX, isFinite(v) ? v : 0));
+}
+function upgCost(idx, key){
+  const lv = upgExtra(idx, key);
+  return lv >= UPG_MAX ? null : UPG_COST[lv];
+}
+function upgSignature(){
+  let s = '';
+  for(let i=0;i<11;i++) s += upgExtra(i,'shoot') + '.' + upgExtra(i,'speed') + '.' + upgExtra(i,'stamina') + ',';
+  return s;
+}
+function playerShotMul(p){
+  return (p && p.upgShot) || 1;
+}
+function playerSpeedMul(p){
+  return (p && p.upgSpeed) || 1;
+}
+function playerStaminaDrainMul(p){
+  return (p && p.upgStam) || 1;
+}
+function formationArray(key){
+  if(FORMATION_PRESETS[key]) return FORMATION_PRESETS[key];
+  if(customForms[key]) return customForms[key];
+  return FORMATION_PRESETS['433'];
+}
+function formationName(key){
+  return FORMATION_NAMES[key] || ({c1:'自定义 A', c2:'自定义 B', c3:'自定义 C'}[key] || '自定义');
+}
 
 const ROLE_W = { GK:0.04, DF:0.16, MF:0.34, ST:0.5 };
 
@@ -1074,7 +1510,7 @@ function tickPlayerStamina(p, dt, sprinting){
   if(p.staminaCd > 0) p.staminaCd = Math.max(0, p.staminaCd - dt);
   if(sprinting){
     const before = p.stamina;
-    const drainMul = isOwnAIControl(p) ? (G.difficulty==='nightmare' ? 1.55 : 1.30) : 1;
+    const drainMul = (isOwnAIControl(p) ? (G.difficulty==='nightmare' ? 1.55 : 1.30) : 1) * playerStaminaDrainMul(p);
     p.stamina = Math.max(0, p.stamina - STAMINA_DRAIN * drainMul * dt);
     if(before > 0 && p.stamina <= 0) p.staminaCd = STAMINA_COOLDOWN;
   } else {
@@ -1236,10 +1672,9 @@ function buildBallTex(){
 }
 
 // ---------------- 球场 ----------------
-let standMat = null, standMats = [], wallMat = null, wallAdMat = null, roofMat2 = null;
+let standMats = [], wallMat = null, wallAdMat = null, roofMat2 = null;
 let scrTex = null, scrTex3 = null;
-let adCanvas = null, adTexGlobal = null, adRollT = 0;
-let adTexList = [], adIdx = 0, adMatGlobal = null;
+let adTexList = [], adMatGlobal = null;
 let adItems = ['鱼虾足球游戏大战','FOOTBALL 26','⚽ GOAL!','🏆 2026','⚡ 闪电能量','☕ 冠军咖啡','🔥 火热开赛','🎯 精准射门'];
 let crowdFlash = 0;
 const crowdGuys = [];
@@ -1274,35 +1709,46 @@ function paintAd(){
     gg.fillText(t, i*seg+seg/2, 66);
   });
   const tx = new THREE.CanvasTexture(cc);
-  tx.wrapS = THREE.RepeatWrapping; tx.anisotropy = 8; tx.needsUpdate = true;
+  tx.wrapS = THREE.RepeatWrapping;
+  // 斜视角下各向异性拉满，远处广告板不再糊成红蓝条纹
+  tx.anisotropy = (typeof renderer !== 'undefined' && renderer && renderer.capabilities)
+    ? Math.min(16, renderer.capabilities.getMaxAnisotropy()) : 8;
+  tx.needsUpdate = true;
   adTexList.push(tx);
 }
-function rollAd(){ /* 广告由 offset 连续滚动实现，无需换图 */ }
+// 静态物体：位置/旋转永不变，锁死矩阵自动更新，每帧省掉一次 matrix 重组（画面完全一致）
+const freezeMat = m => { m.matrixAutoUpdate = false; m.updateMatrix(); };
 function buildStadium(){
   const pitch = new THREE.Mesh(new THREE.PlaneGeometry(FIELD_W, FIELD_H), new THREE.MeshLambertMaterial({map: buildPitchTexture()}));
-  pitch.rotation.x = -Math.PI/2; pitch.receiveShadow = true; scene.add(pitch);
+  pitch.rotation.x = -Math.PI/2; pitch.receiveShadow = true; scene.add(pitch); freezeMat(pitch);
 
   const base = new THREE.Mesh(new THREE.BoxGeometry(FIELD_W+14, 1.2, FIELD_H+14), new THREE.MeshLambertMaterial({color:0x1d4028}));
-  base.position.y = -0.75; base.receiveShadow = true; scene.add(base);
+  base.position.y = -0.75; base.receiveShadow = true; scene.add(base); freezeMat(base);
 
   // 广告板围墙（赛事品牌，滚动显示；预绘制纹理，滚动零开销）
-  adCanvas = makeCanvas(512,128);
   adItems = ['鱼虾足球游戏大战','FOOTBALL 26','⚽ GOAL!','🏆 2026','⚡ 闪电能量','☕ 冠军咖啡','🔥 火热开赛','🎯 精准射门'];
   paintAd();
   adMatGlobal = new THREE.MeshLambertMaterial({map: adTexList[0]});
-  adTexList[0].repeat.set(4,1);   // 长带沿墙重复 4 次，offset 周期滚动无缝回绕
+  adTexList[0].repeat.set(6,1);   // 每面墙 6 个循环、每个广告约 1.9 米宽，斜视时字更大更清楚
   const adY = 0.9, adH = 1.3;
-  const mkWall = (w,h,d,x,z,ry)=>{
-    const msh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), adMatGlobal);
-    msh.position.set(x, adY, z); msh.rotation.y=ry; msh.receiveShadow=true; scene.add(msh);
+  const adSideMat = new THREE.MeshLambertMaterial({color:0x16222e});  // 墙顶/墙头/朝外一面用深色，避免从场外看到被拉长的广告条纹
+  // inner：哪一面朝场内，只有这一面贴广告；背面和墙顶保持深色。
+  // BoxGeometry 材质顺序 [+X,-X,+Y,-Y,+Z,-Z]。
+  const mkWall = (w,h,d,x,z,inner)=>{
+    const mats = [adSideMat, adSideMat, adSideMat, adSideMat, adSideMat, adSideMat];
+    const faceIndex = { px:0, nx:1, pz:4, nz:5 }[inner];
+    if(faceIndex !== undefined) mats[faceIndex] = adMatGlobal;
+    const msh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mats);
+    msh.position.set(x, adY, z); msh.receiveShadow=true; scene.add(msh); freezeMat(msh);
     adWallMeshes.push(msh);   // 守门员模式会临时隐藏门后那面墙
   };
-  mkWall(FIELD_W+8, adH, 0.5, 0, -HALF_H-0.25, 0);
-  mkWall(FIELD_W+8, adH, 0.5, 0,  HALF_H+0.25, 0);
-  // 端线广告墙要放到球网后面（球门深度之外），否则整面墙会贴在门线上把球门挡没
-  const endWallX = HALF_W + GOAL_D + 0.5;
-  mkWall(0.5, adH, FIELD_H+8, -endWallX, 0, 0);
-  mkWall(0.5, adH, FIELD_H+8,  endWallX, 0, 0);
+  // 边线墙和端线墙按“外表面”对齐：四个角严丝合缝，不会一面墙插进另一面墙
+  const sideZ = HALF_H + 0.25, sideOuter = sideZ + 0.25;              // 边墙中心线 / 外表面
+  const endWallX = HALF_W + GOAL_D + 0.7;                             // 端墙再外挪 0.2，给球网留 0.45 米间隙
+  mkWall(sideOuter*2, adH, 0.5, 0, -sideZ, 'pz');   // 南边墙：朝场内是 +Z
+  mkWall(sideOuter*2, adH, 0.5, 0,  sideZ, 'nz');   // 北边墙：朝场内是 -Z
+  mkWall(0.5, adH, sideOuter*2, -endWallX, 0, 'px'); // 西端墙：朝场内是 +X
+  mkWall(0.5, adH, sideOuter*2,  endWallX, 0, 'nx'); // 东端墙：朝场内是 -X
 
   // 球门（两侧）
   const netTex = buildNetTexture();
@@ -1314,7 +1760,7 @@ function buildStadium(){
     const gx = s*HALF_W;                       // 门柱在球门线上
     const bx = s*(HALF_W + GOAL_D);            // 网底在门后
     [-GOAL_W/2, GOAL_W/2].forEach(z=>{
-      const p = new THREE.Mesh(postGeo, postMat); p.position.set(gx, GOAL_H/2, z); p.castShadow=true; scene.add(p);
+      const p = new THREE.Mesh(postGeo, postMat); p.position.set(gx, GOAL_H/2, z); p.castShadow=true; scene.add(p); freezeMat(p);
     });
     const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,GOAL_W,8,1,true), postMat);
     // 横梁必须沿球门宽度（Z 轴）架在两根门柱之间；绕 Z 转会变成沿 X 轴伸进球场。
@@ -1338,22 +1784,28 @@ function buildStadium(){
   standMats = [];
   for(let i=0;i<4;i++){ const m = new THREE.MeshLambertMaterial({map: crowdTex}); standMats.push(m); }
   const stepMat = new THREE.MeshLambertMaterial({color:0x39424f});
+  // 看台外壳：只有朝场内的一面贴观众纹理，背面/顶面用混凝土深灰。
+  // 之前整块盒子六面都贴观众图，从场外高位斜看就是一大片被拉长的红蓝条纹。
+  const standBackMat = new THREE.MeshLambertMaterial({color:0x232c38});
   const ring = (outHW, outHH, y, h)=>{
-    const mk = (w,d,x,z, mi)=>{
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), standMats[mi]);
-      m.position.set(x, y+h/2, z); scene.add(m);
+    const mk = (w,d,x,z, mi, inner)=>{
+      const mats = [standBackMat, standBackMat, standBackMat, standBackMat, standBackMat, standBackMat];
+      const fi = { px:0, nx:1, pz:4, nz:5 }[inner];
+      if(fi !== undefined) mats[fi] = standMats[mi];
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mats);
+      m.position.set(x, y+h/2, z); scene.add(m); freezeMat(m);
     };
-    mk(outHW*2, 9, 0, -(outHH+4.5), 0);
-    mk(outHW*2, 9, 0,  (outHH+4.5), 1);
-    mk(9, outHH*2+9, -(outHW+4.5), 0, 2);
-    mk(9, outHH*2+9,  (outHW+4.5), 0, 3);
+    mk(outHW*2, 9, 0, -(outHH+4.5), 0, 'pz');
+    mk(outHW*2, 9, 0,  (outHH+4.5), 1, 'nz');
+    mk(9, outHH*2+9, -(outHW+4.5), 0, 2, 'px');
+    mk(9, outHH*2+9,  (outHW+4.5), 0, 3, 'nx');
     // 立体台阶：每面看台内侧叠 3 级
     const steps = (alongX, cx, cz, dir)=>{
       for(let k=0;k<3;k++){
         const m = alongX? new THREE.Mesh(new THREE.BoxGeometry(outHW*2, 1.1, 2.2), stepMat)
                         : new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.1, outHH*2+9), stepMat);
         m.position.set(alongX? cx : cx+dir*(k+1)*2.4, y+1.6+k*1.15, alongX? cz+dir*(k+1)*2.4 : cz);
-        scene.add(m);
+        scene.add(m); freezeMat(m);
       }
     };
     steps(true, 0, -(outHH+4.5), 1);
@@ -1380,18 +1832,18 @@ function buildStadium(){
   // 顶棚
   const roofMat = new THREE.MeshLambertMaterial({color:0x1a2f4a, side:THREE.DoubleSide});
   const HW=HALF_W+38, HH=HALF_H+38;
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(HW*2, 1.2, 10), roofMat); roof.position.set(0, 18.6, -(HH+5)); scene.add(roof);
-  const roof2 = roof.clone(); roof2.position.z = (HH+5); scene.add(roof2);
-  const roof3 = new THREE.Mesh(new THREE.BoxGeometry(10, 1.2, HH*2+10), roofMat); roof3.position.set(-(HW+5), 18.6, 0); scene.add(roof3);
-  const roof4 = roof3.clone(); roof4.position.x = (HW+5); scene.add(roof4);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(HW*2, 1.2, 10), roofMat); roof.position.set(0, 18.6, -(HH+5)); scene.add(roof); freezeMat(roof);
+  const roof2 = roof.clone(); roof2.position.z = (HH+5); scene.add(roof2); freezeMat(roof2);
+  const roof3 = new THREE.Mesh(new THREE.BoxGeometry(10, 1.2, HH*2+10), roofMat); roof3.position.set(-(HW+5), 18.6, 0); scene.add(roof3); freezeMat(roof3);
+  const roof4 = roof3.clone(); roof4.position.x = (HW+5); scene.add(roof4); freezeMat(roof4);
   // 四角照明塔
   const towerMat = new THREE.MeshLambertMaterial({color:0x3a4a5a});
   const lightMat = new THREE.MeshBasicMaterial({color:0xfff7d0});
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{
     const tower = new THREE.Mesh(new THREE.BoxGeometry(1.8, 38, 1.8), towerMat);
-    tower.position.set(sx*(HALF_W+30), 19, sz*(HALF_H+30)); scene.add(tower);
+    tower.position.set(sx*(HALF_W+30), 19, sz*(HALF_H+30)); scene.add(tower); freezeMat(tower);
     const l = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.6, 4.6), lightMat);
-    l.position.set(sx*(HALF_W+30), 38.4, sz*(HALF_H+30)); scene.add(l);
+    l.position.set(sx*(HALF_W+30), 38.4, sz*(HALF_H+30)); scene.add(l); freezeMat(l);
   });
   // 替补席
   const benchMat = new THREE.MeshLambertMaterial({color:0x22486e});
@@ -1618,6 +2070,13 @@ class Player {
     this.pos = { x: this.homeX * (side===0? 1:-1), z: this.homeZ };
     this.facing = side===0? 0 : Math.PI;
     this.speed = WALK_SPD + (role==='ST'? 0.4 : 0);
+    // 该球员自己的加点倍率（默认 1 = 原版数值）。只在重建队伍时读取一次，每帧直接用。
+    this.upgShot = 1; this.upgSpeed = 1; this.upgStam = 1;
+    if(team === G.userTeam && !G.keeperMode){
+      this.upgShot = 1 + UPG_DEFS.shoot.step * upgExtra(idx, 'shoot');
+      this.upgSpeed = 1 + UPG_DEFS.speed.step * upgExtra(idx, 'speed');
+      this.upgStam = 1 / (1 + UPG_DEFS.stamina.step * upgExtra(idx, 'stamina'));
+    }
     this.phase = Math.random()*10;
     this.velx = 0; this.velz = 0;
     this.owns = false;
@@ -1763,6 +2222,9 @@ const G = {
   rankLaunch:false,    // 排位启动标记：startGame 消费，避免普通开局退出排位
   matchSize:11,        // 11=标准 3=3v3
   matchMode:'11v11',
+  formation:'433',     // 我方阵型：433 / 442 / press（高位逼抢）
+  training:false,      // 训练场：不计时、对手外场球员不逼抢，只留门将
+  padActive:false,     // 最近是否检测到手柄（用于 HUD 提示）
   // 守门员模式（同学版）：玩家只当门将，扑出 3/7/11 人围攻
   keeperMode:false, keeperEndless:false, keeperLevel:'easy', keeperAttackers:3,
   keeperSurvival:0, saves:0, keeperDiveT:0, keeperDiveCd:0, keeperDiveDir:{x:0,z:0},
@@ -1781,9 +2243,16 @@ const G = {
   throwTeam:0,
   idleT:0,        // 玩家无操作计时（自动托管，避免站桩死循环）
   giveGo:null,    // 二过一前插球员
-  giveGoT:0
+  giveGoT:0,
+  coinsAwarded:false   // 本场鱼币是否已结算（防止重复领取）
 };
 let activePlayer = null;
+// 每帧要用的 DOM 节点缓存：避免在 60fps 循环里反复 getElementById
+const _uiEls = Object.create(null);
+function uiEl(id){
+  if(id in _uiEls) return _uiEls[id];
+  return (_uiEls[id] = document.getElementById(id));
+}
 
 // ——— 新三档难度：对手战术档 / 我方队伍形态 / 我方AI削弱系数 ———
 // 简单 = 原困难对手 + 削弱我方队友和门将；困难 = 原噩梦对手 + 去掉我方门将和队友；
@@ -1800,7 +2269,8 @@ function isSoloMode(){
 }
 function userSquadMode(){
   if(!isSoloMode()) return 'full';
-  if(G.difficulty==='hard') return 'solo';
+  // 困难模式也必须是完整的 11v11（之前只剩玩家 1 人是合并时留下的 bug）。
+  // 噩梦按设计撤下我方门将，保留 10 名外场球员。
   if(G.difficulty==='nightmare') return 'noGK';
   return 'full';
 }
@@ -1826,17 +2296,20 @@ function initTeams(){
   }
   const size = G.matchSize === 3 ? 3 : 11;
   const squad = userSquadMode();
+  const fmt = formationArray(G.formation);
   for(let side=0; side<2; side++){
     const arr = [];
     if(side===G.userTeam && size===11 && squad!=='full'){
-      // 困难：只留玩家本人（1名前锋）；噩梦：去掉门将，保留10名被削弱的外场AI。
-      const specs = squad==='solo'
-        ? [{ x:21, z:0, role:'ST' }]
-        : FORMATION.slice(1).map(function(s){ return { x:s[0], z:s[1], role:s[2] }; });
+      // 噩梦：撤下我方门将，保留 10 名被削弱的外场球员（困难已恢复完整 11 人）
+      // 自定义阵型同样生效（去掉 1 号门将后的 10 个点）；预设仍沿用原来的基础站位，行为不变。
+      const baseFmt = customForms[G.formation] ? formationArray(G.formation) : FORMATION;
+      const specs = baseFmt.slice(1).map(function(s){ return { x:s[0], z:s[1], role:s[2] }; });
       for(let i=0;i<specs.length;i++) arr.push(new Player(side, i, side, specs[i]));
     } else {
       for(let i=0;i<size;i++){
-        const spec = size===3 ? FORMATION_3V3[i] : null;
+        let spec = null;
+        if(size===3) spec = FORMATION_3V3[i];
+        else if(side===G.userTeam && fmt[i]) spec = { x:fmt[i][0], z:fmt[i][1], role:fmt[i][2] };
         arr.push(new Player(side, i, side, spec));
       }
     }
@@ -1909,15 +2382,18 @@ function updateActive(){
 }
 function updateStaminaUI(){
   const p = activePlayer;
-  const hud = document.getElementById('stamina-hud');
-  const fill = document.getElementById('stamina-fill');
-  const state = document.getElementById('stamina-state');
+  const hud = uiEl('stamina-hud');
+  const fill = uiEl('stamina-fill');
+  const state = uiEl('stamina-state');
   if(!p || !hud || !fill) return;
   const v = Math.max(0, Math.min(1, p.stamina || 0));
-  fill.style.width = (v*100).toFixed(0) + '%';
-  hud.classList.toggle('low', v < 0.30);
-  hud.classList.toggle('cool', (p.staminaCd || 0) > 0);
-  if(state) state.textContent = (p.staminaCd || 0) > 0 ? '冷却' : (v < 0.30 ? '疲劳' : '');
+  const w = Math.round(v*100) + '%';
+  if(fill.style.width !== w) fill.style.width = w;
+  const low = v < 0.30, cool = (p.staminaCd || 0) > 0;
+  if(hud.classList.contains('low') !== low) hud.classList.toggle('low', low);
+  if(hud.classList.contains('cool') !== cool) hud.classList.toggle('cool', cool);
+  const st = cool ? '冷却' : (low ? '疲劳' : '');
+  if(state && state.textContent !== st) state.textContent = st;
 }
 
 // 切人那一下只判断“球是否真的在脚下”，不再把 1.55m 外、甚至滚到 3.5m 的球隔空吸过来。
@@ -1974,6 +2450,7 @@ function sfx(name){
     case 'crowd':  noiseBurst(1.4,0.4); break;
     case 'btn':    playTone(600,0.08,'square',0.15); break;
     case 'save':   noiseBurst(0.10,0.4); playTone(420,0.10,'square',0.14); break;
+    case 'coin':   playTone(880,0.08,'triangle',0.16); setTimeout(()=>playTone(1320,0.10,'triangle',0.14),60); break;
   }
 }
 
@@ -2058,9 +2535,17 @@ window.addEventListener('keydown', e=>{
     // 否则长按 Tab 会连续切好几次，看起来像“切人延迟/切错人”。
     if(e.repeat) return;
     if(G.keeperMode){
-      // 守门员模式：射门键 = 飞扑/拦球，传球键 = 大脚开球，相机键 = 俯视/门后切换
-      if(act==='shoot'){ keys.KeyJ = true; requestAction('shoot'); return; }
-      if(act==='pass'){ requestAction('pass'); return; }
+      // 守门员模式：移动/冲刺必须先映射（WASD、方向键都走 __ACT_OF 变成 up/down/left/right），
+      // 否则分支直接 return，keys 一个都不设，门将一步都动不了。
+      if(KEYFOR[act]){ keys[KEYFOR[act]] = true; return; }
+      if(act==='shoot'){
+        // 按下先进拦球姿态并记时间，松开时点按（<=220ms）才算飞扑，长按就是拦球
+        keys.Space = true; keys.KeyJ = true;
+        G.keeperBlock = true;
+        G.keeperPressMs = (typeof performance!=='undefined' ? performance.now() : Date.now());
+        return;
+      }
+      if(act==='pass'){ keeperClear(); return; }
       if(act==='camera'){ toggleKeeperCam(); return; }
       if(act==='pause'){ togglePause(); return; }
       return;
@@ -2079,12 +2564,15 @@ window.addEventListener('keydown', e=>{
 window.addEventListener('keyup', e=>{
   keys[e.code] = false;
   const act = actOf(e.code);
-  if(G.keeperMode && (e.code==='Space' || act==='shoot')){
-    const heldMs = G.keeperPressMs ? ((typeof performance!=='undefined' ? performance.now() : Date.now()) - G.keeperPressMs) : 9999;
+  if(G.keeperMode && (e.code==='Space' || e.code==='KeyJ' || act==='shoot')){
+    const nowMs = (typeof performance!=='undefined' ? performance.now() : Date.now());
+    const heldMs = G.keeperPressMs ? (nowMs - G.keeperPressMs) : 9999;
+    keys.Space = false; keys.KeyJ = false;
     G.keeperBlock = false;
     G.keeperPressMs = 0;
     // 点按（<=220ms）才飞扑；按住更久就是拦球，不触发扑救
     if(G.state==='play' && !G.paused && heldMs <= 220) keeperDive();
+    return;
   }
   if(act && KEYFOR[act]) keys[KEYFOR[act]] = false;
 });
@@ -2137,7 +2625,7 @@ function userMove(dt){
   const wantSprint = keys['ShiftLeft']||keys['ShiftRight'];
   const sprinting = wantSprint && len > 0 && canPlayerSprint(p);
   tickPlayerStamina(p, dt, sprinting);
-  let spd = sprinting? SPRINT_SPD+USER_SPRINT_BOOST : WALK_SPD;
+  let spd = (sprinting? SPRINT_SPD+USER_SPRINT_BOOST : WALK_SPD) * playerSpeedMul(p);
   if(len>0){
     G.idleT = 0;
     p.pos.x += dx/len*spd*dt;
@@ -2219,6 +2707,8 @@ function oppGoalX(team){ return team===0? HALF_W : -HALF_W; }
 function shootToward(p, tx, tz, power, loft, velMix, silent){
   if(ball.owner){ ball.owner.owns = false; }
   ball.passTarget = null;   // 先清空传球目标，传球随后重新指定
+  // 射门前先套用该球员自己的射门加点（只有我方球员有效，默认 Lv1 = ×1 原样）
+  if(loft>=1.0) power *= playerShotMul(p);
   // 新简单/噩梦：只削我方AI队友的射门力量与落点，玩家本人和对手不受影响。
   if(isOwnAIControl(p) && loft>=1.0){
     tz += (Math.random()-0.5) * (G.difficulty==='nightmare' ? 3.4 : 1.8);
@@ -2439,6 +2929,7 @@ function formationTarget(p){
 function moveAI(p, target, dt, sprint, overrideSpd){
   const wantSprint = !!sprint && canPlayerSprint(p);
   let spd = wantSprint ? (overrideSpd || SPRINT_SPD) : p.speed;
+  spd *= playerSpeedMul(p);
   // 新简单/噩梦只削“我方AI队友”的跑动，玩家本人和对手AI不受这条影响。
   if(isOwnAIControl(p)) spd *= (G.difficulty==='nightmare' ? 0.60 : 0.78);
   const dx=target.x-p.pos.x, dz=target.z-p.pos.z;
@@ -2543,6 +3034,10 @@ function updateOpponentAIKeeper(team, dt){
 }
 
 // 对手 AI：全自动跑位 / 抢球 / 传球 / 射门
+// AI 每帧临时容器：复用同一批对象，避免 60fps 下反复 new Set/Array 触发 GC。
+// 每次调用先清空再填充，逻辑和原来逐帧新建完全等价。
+const _aiMarkers = new Set(), _aiSupportRuns = new Set();
+const _aiCands = [], _aiSupportCands = [];
 function updateOpponentAI(team, dt){
   // 噩梦专用修正：持球人必须是本帧的“追球人”，否则球在脚下、最近的却是另一个队友时，
   // 持球 AI 会掉进无球跑位分支，整支球队拿着球却不推进。
@@ -2552,11 +3047,11 @@ function updateOpponentAI(team, dt){
   const oppGoal = oppGoalX(team);
   const s = team===0? 1 : -1;
   const ua = G.teams[G.userTeam][G.activeIdx];
-  const markers = new Set();
-  const supportRuns = new Set();
+  const markers = _aiMarkers; markers.clear();
+  const supportRuns = _aiSupportRuns; supportRuns.clear();
   if(ua && ua.owns){
     // 玩家控球时，最近的 2 名防守者贴身盯防（增加对抗，但玩家仍可用速度/传球摆脱）
-    const cands = [];
+    const cands = _aiCands; cands.length = 0;
     for(const p of team){
       if(p===chaser || p.role==='GK' || p.remoteCtl) continue;
       cands.push(p);
@@ -2567,13 +3062,18 @@ function updateOpponentAI(team, dt){
   }
   // 原噩梦额外配合：让 2 名前锋/中场前插接应，制造更多向前出球点。
   if(aiNightmare() && chaser && chaser.owns){
-    const supportCands = team.filter(q=>q!==chaser && (q.role==='ST' || q.role==='MF') && !markers.has(q) && !q.remoteCtl);
+    const supportCands = _aiSupportCands; supportCands.length = 0;
+    for(const q of team){
+      if(q!==chaser && (q.role==='ST' || q.role==='MF') && !markers.has(q) && !q.remoteCtl) supportCands.push(q);
+    }
     supportCands.sort((a,b)=> (a.role==='ST'?0:1) - (b.role==='ST'?0:1));
     supportCands.slice(0, 2).forEach(q=> supportRuns.add(q));
   }
   for(const p of team){
     // 联机客机操控的球员：只认客机输入，AI 完全不碰（否则画面会两边各跑一套）
     if(p.remoteCtl) continue;
+    // 训练场：对手外场球员原地不逼抢，只保留门将扑救，方便练射门和传球
+    if(G.training && p.role!=='GK'){ p.holdT = 0; continue; }
     if(G.kickoffPlan && p===G.kickoffTaker && p.owns && G.kickoffT<1.0){
       const plan = G.kickoffPlan; G.kickoffPlan = null;
       if(plan==='short' && G.kickoffRecv && G.kickoffRecv!==p) passTo(p, G.kickoffRecv, 20);
@@ -2836,12 +3336,16 @@ function mateHoldTime(p){
 }
 
 // 玩家队伍的队友 AI（支援式：跑位 / 防守 / 传给玩家）
+// 队友 AI 的每帧临时容器：同样复用，减少 GC；内容每帧重建，行为不变
+const _tmChasers = new Set(), _tmUsed = new Set();
+const _tmAllD = [], _tmCands = [], _tmThreats = [], _tmMarks = [];
+const _tmMarkTargets = new Map();
 function updateTeammateAI(team, dt){
   const chaser = nearestPlayer(team);
   const oppOwns = !!(ball.owner && ball.owner.team !== G.userTeam);
-  const chasers = new Set();
+  const chasers = _tmChasers; chasers.clear();
   // 追球人：离球最近的前 2 名（不含门将）——球来了后卫也会主动处理，不用等你切换
-  const allD = [];
+  const allD = _tmAllD; allD.length = 0;
   for(const q of team){ if(q.role!=='GK') allD.push([q, dist2D(q.pos.x,q.pos.z,ball.pos.x,ball.pos.z)]); }
   allD.sort((a,b)=>a[1]-b[1]);
   const chaser2 = allD.length>1? allD[1][0] : null;
@@ -2850,7 +3354,7 @@ function updateTeammateAI(team, dt){
   for(const q of team){ if(q.role==='DF' && q.homeX<minH){ minH=q.homeX; sweeper=q; } }
   if(oppOwns){
     // 对手控球时，最近的 4 名球员上前逼抢
-    const cands = [];
+    const cands = _tmCands; cands.length = 0;
     for(const p of team){
       if(p.idx===G.activeIdx || p.role==='GK' || p===sweeper) continue;
       cands.push(p);
@@ -2864,20 +3368,23 @@ function updateTeammateAI(team, dt){
   }
   // 防守盯人：对手进入本方 34 米区域时，派出 2~3 名后卫/中场做“球门侧”盯防。
   // 之前队友只会朝球跑，对手前锋在禁区前无人看管；这是“我方防守太烂”的主要来源。
-  const markTargets = new Map();
+  const markTargets = _tmMarkTargets; markTargets.clear();
   if(oppOwns){
     const sideSign = team[0] && team[0].side === 1 ? -1 : 1;
     const ownGoalX = -sideSign * HALF_W;
     const oppTeam = G.teams[1-G.userTeam] || [];
-    const threats = [];
+    const threats = _tmThreats; threats.length = 0;
     for(const e of oppTeam){
       if(e.role==='GK') continue;
       const dGoal = Math.abs(ownGoalX - e.pos.x);
       if(dGoal < 34) threats.push({ p:e, dGoal:dGoal });
     }
     threats.sort((a,b)=> a.dGoal - b.dGoal);
-    const marks = team.filter(p=> p.role!=='GK' && p!==sweeper && p.idx!==G.activeIdx && !chasers.has(p));
-    const used = new Set();
+    const marks = _tmMarks; marks.length = 0;
+    for(const p of team){
+      if(p.role!=='GK' && p!==sweeper && p.idx!==G.activeIdx && !chasers.has(p)) marks.push(p);
+    }
+    const used = _tmUsed; used.clear();
     const maxMarks = aiNightmare() ? ((team[0] && team[0].team !== G.userTeam) ? 2 : 1) : Math.max(1, Math.round(3 * ownAINerf()));
     for(let i=0; i<threats.length && used.size<maxMarks; i++){
       const e = threats[i].p;
@@ -3088,7 +3595,6 @@ function updateGKHold(dt){
 // 我方门将略降，让 AI 也能进球，避免 27-3 这种单向碾压。
 // 噩梦不再做“按比分动态补偿”的系统局。
 // 双方从开场到终场都用同一套速度和抢断参数，胜负只由跑位、传球、射门决定。
-function nmTilt(){ return 0; }
 function nmAiSpd(){ return AI_SPRINT; }
 function nmAiTackle(){ return AI_TACKLE_CHANCE; }
 function nmOwnTackle(){
@@ -3114,54 +3620,6 @@ function keeperSaveProbability(gk, closeRange){
   }
   const base = aiTier()==='easy' ? 0.70 : (aiTier()==='hard' ? 0.82 : 0.88);
   return closeRange ? base : base * 0.82;
-}
-
-// 门线救命扑救：在进球判定之前执行，避免球一越过门线就直接算进球。
-// 双方门将不再近乎必扑；我方成功率低于对手，噩梦对手 100%。
-function goalLineKeeperSave(b){
-  if(G.keeperMode) return false;   // 守门员模式：门线扑救由玩家自己完成（keeperTrySave），AI 不代扑
-  if(b.owner) return false;
-  const plus = b.pos.x > HALF_W - 1.2 && b.vel.x > 1;
-  const minus = b.pos.x < -HALF_W + 1.2 && b.vel.x < -1;
-  if(!plus && !minus) return false;
-  if(Math.abs(b.pos.z) > GOAL_W/2 + 0.6 || b.pos.y > GOAL_H + 0.3) return false;
-  const gkTeam = plus ? 1 : 0;
-  const gk = G.teams[gkTeam][0];
-  if(!gk || gk.role !== 'GK' || gk.saveCd > 0) return false;
-  const d = dist2D(gk.pos.x, gk.pos.z, b.pos.x, b.pos.z);
-  if(d > 3.7) return false;
-  if(Math.random() >= keeperSaveProbability(gk, true)) return false;
-
-  const nightmareCatch = aiNightmare() && gk.team !== G.userTeam;
-  gk.saveCd = nightmareCatch ? 0.25 : 1.05;
-  gk.diveT = 0.85;
-  aimKeeperDive(gk, b);
-  b.wasShot = false;
-  b.passTarget = null;
-  b.pos.x = clamp(b.pos.x, -HALF_W + 0.18, HALF_W - 0.18);
-  if(nightmareCatch && Math.random() < 0.35){
-    b.vel.x=0; b.vel.y=0; b.vel.z=0;
-    b.owner=gk; gk.owns=true;
-    gk.holdT = 0.45 + Math.random()*0.25;
-    sayComment('🧤 门将直接把球没收！');
-    sfx('kick');
-    return true;
-  }
-  if(b.speed < 15 && d < 1.5){
-    b.vel.x=0; b.vel.y=0; b.vel.z=0;
-    b.owner=gk; gk.owns=true;
-    gk.holdT = 0.38 + Math.random()*0.30;
-    sayComment('🧤 门线神扑！门将没收！');
-  } else {
-    const outX = (plus ? -1 : 1) * (7 + Math.random()*5);
-    const outZ = (b.pos.z - gk.pos.z) >= 0 ? 1 : -1;
-    b.vel.x = outX;
-    b.vel.z = outZ * (2.2 + Math.random()*2.6);
-    b.vel.y = 2.6 + Math.random()*1.6;
-    sayComment('🧤 门线神扑！门将把球挡出！');
-  }
-  sfx('kick');
-  return true;
 }
 
 // ---------------- 球物理 ----------------
@@ -3534,6 +3992,7 @@ function endMatch(){
   G.state='end';
   sfx('whistle');
   const a=G.score[0], b=G.score[1];
+  const coinGain = grantMatchCoins();
   const diff = Math.abs(a-b);
   let msg;
   if(a===b) msg='势均力敌，握手言和！';
@@ -3546,20 +4005,32 @@ function endMatch(){
   document.getElementById('end-title').textContent = a===b? ('平局 · '+TOURNAMENT) : ('🏆 '+(a>b?'小鱼鱼':'小虾虾')+' 夺冠 · '+TOURNAMENT);
   document.getElementById('end-score').textContent = `${a} : ${b}`;
   document.getElementById('end-msg').textContent = msg;
+  const ec = document.getElementById('end-coins');
+  if(ec){
+    if(coinGain > 0) ec.textContent = '🪙 鱼币 +' + coinGain + '（余额 ' + fishCoins + '）';
+    else ec.textContent = '';
+  }
   document.getElementById('end-log').innerHTML = G.goalLog.length?
     G.goalLog.map(function(g){ return '⚽ ' + TEAM_COLORS[g.team].emoji + ' ' + TEAM_COLORS[g.team].name + (g.num? ' #'+g.num:'') + ' · 第' + g.minute + '分钟'; }).join('<br>') : '';
   document.getElementById('end').classList.remove('hidden');
 }
 
 // ---------------- 计时 ----------------
+let _lastClockTxt = '', _lastHalfTxt = '';
 function updateClock(dt){
   if(G.state!=='play') return;
+  const tc = uiEl('clock'), th = uiEl('half-label');
+  // 训练场：不计时，球出界正常判界外球，练多久都行
+  if(G.training){
+    if(tc && tc.textContent !== '∞') tc.textContent = '∞';
+    if(th && th.textContent !== '训练场 · 不限时') th.textContent = '训练场 · 不限时';
+    _lastClockTxt = '∞'; _lastHalfTxt = '训练场 · 不限时';
+    return;
+  }
   if(G.keeperMode){
     G.keeperSurvival += dt;
-    const el = document.getElementById('clock');
-    if(el) el.textContent = keeperFormatTime(G.keeperSurvival);
-    const hl = document.getElementById('half-label');
-    if(hl) hl.textContent = G.keeperEndless? '无尽 · 噩梦' : keeperLevelName(G.keeperLevel);
+    if(tc) tc.textContent = keeperFormatTime(G.keeperSurvival);
+    if(th) th.textContent = G.keeperEndless? '无尽 · 噩梦' : keeperLevelName(G.keeperLevel);
     return;
   }
   G.clock -= dt * SEC_PER_MIN * 60;
@@ -3572,8 +4043,10 @@ function updateClock(dt){
   }
   const m = Math.max(0, Math.floor(G.clock/60));
   const s = Math.max(0, Math.floor(G.clock%60));
-  document.getElementById('clock').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-  document.getElementById('half-label').textContent = G.half===0? '上半场' : '下半场';
+  const txt = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  const htxt = G.half===0? '上半场' : '下半场';
+  if(tc && txt!==_lastClockTxt){ tc.textContent = txt; _lastClockTxt = txt; }
+  if(th && htxt!==_lastHalfTxt){ th.textContent = htxt; _lastHalfTxt = htxt; }
 }
 
 // ---------------- UI ----------------
@@ -3586,6 +4059,7 @@ function selectTeam(t){
   sfx('btn');
 }
 function startGame(){
+  G.coinsAwarded = false;   // 新一场重新结算鱼币
   // 从菜单按钮/输入框开局时把焦点还给页面，避免键盘事件还落在按钮上：
   // 焦点在按钮上时空格会先触发按钮默认点击，Tab 也可能去切焦点。
   try{ const ae=document.activeElement; if(ae && ae.blur && (ae.tagName==='BUTTON' || ae.tagName==='INPUT' || ae.tagName==='TEXTAREA')) ae.blur(); }catch(_){}
@@ -3613,7 +4087,7 @@ function startGame(){
   const size0 = squadSize(0);
   const size1 = squadSize(1);
   const kitKey = (G.kitMain||'') + '|' + (G.kitGK||'');
-  const buildKey = [size0, size1, kitKey, keeperKey, G.difficulty, G.rankMode?'rank':'normal', G.userTeam, squad].join('|');
+  const buildKey = [size0, size1, kitKey, keeperKey, G.difficulty, G.rankMode?'rank':'normal', G.userTeam, squad, G.formation, upgSignature()].join('|');
   if(!G.teams[0] || G.teams[0].length !== size0 || !G.teams[1] || G.teams[1].length !== size1 ||
      G._builtKit !== kitKey || G._builtKeeper !== keeperKey || G._builtBuildKey !== buildKey){
     initTeams();
@@ -3642,26 +4116,690 @@ function togglePause(){
   G.paused = !G.paused;
   document.getElementById('pause').classList.toggle('hidden', !G.paused);
 }
+// 暂停面板「退出比赛」：清掉本场状态回主菜单，守门员/排位/关卡都恢复成普通菜单
+function exitToMenu(){
+  G.paused = false;
+  const pe = document.getElementById('pause'); if(pe) pe.classList.add('hidden');
+  const ee = document.getElementById('end'); if(ee) ee.classList.add('hidden');
+  // 守门员模式：恢复广告墙、球网、视角和普通 HUD
+  if(G.keeperMode || document.body.classList.contains('keeper-mode')){
+    G.keeperMode = false; G.keeperOver = false; G.keeperRankMode = false;
+    document.body.classList.remove('keeper-mode');
+    try{ restoreNormalUI(); }catch(_){}
+  }
+  G.training = false;
+  // 联机中退出：顺手断开房间，避免对面还看见你在场上
+  try{
+    if(typeof NET !== 'undefined' && NET && NET.role && typeof netExitRoom === 'function') netExitRoom();
+  }catch(_){}
+  G.rankMode = false; G.rankLaunch = false; G.rankSubmitted = false;
+  G.levelMode = false; G.levelConfig = null; G.levelDisableCode = null; G.levelDisableAction = null;
+  G.keeperLaunch = false;
+  G.state = 'menu'; G.stateT = 0;
+  pendingAction = null;
+  try{ if(typeof stopBGM === 'function') stopBGM(); }catch(_){}
+  const lp = document.getElementById('level-panel'); if(lp) lp.classList.add('hidden');
+  const kp = document.getElementById('keeper-panel'); if(kp) kp.classList.add('hidden');
+  const rp = document.getElementById('rank-panel'); if(rp) rp.classList.add('hidden');
+  const op = document.getElementById('online-panel'); if(op) op.classList.add('hidden');
+  const lh = document.getElementById('level-hud'); if(lh) lh.classList.add('hidden');
+  document.getElementById('menu').classList.remove('hidden');
+  sfx('btn');
+}
 function restartMatch(){
   if(G.levelMode && window.__levelRestart){ window.__levelRestart(); return; }
   startGame();
 }
 // 主菜单“开始比赛”走标准 11v11；3v3/关卡会自己设置 matchSize 后调用 startGame
 window.startStandardGame = function(){
+  G.training = false;
   G.matchSize = 11; G.matchMode = '11v11'; G.levelMode = false;
   G.levelDisableCode = null; G.levelDisableAction = null;
   const lp=document.getElementById('level-panel'); if(lp) lp.classList.add('hidden');
   startGame();
 };
+// 训练场：完整 11v11，但不计时、对手外场球员不逼抢，只留门将扑救
+window.startTraining = function(){
+  G.training = true;
+  G.matchSize = 11; G.matchMode = 'training'; G.levelMode = false;
+  G.levelDisableCode = null; G.levelDisableAction = null;
+  G.rankMode = false; G.rankLaunch = false; G.keeperMode = false; G.keeperLaunch = false;
+  G.muted = G.muted;   // 保留音效设置
+  G.difficulty = 'easy'; G.aiStyle = 'hard';
+  const lp=document.getElementById('level-panel'); if(lp) lp.classList.add('hidden');
+  startGame();
+  applyDifficulty('easy');
+  const tc = document.getElementById('clock'); if(tc) tc.textContent = '∞';
+  const th = document.getElementById('half-label'); if(th) th.textContent = '训练场 · 不限时';
+  sayComment('🎯 训练场：不限时、对手不逼抢，随便练射门和传球；暂停 → 退出比赛 回主菜单');
+};
+// 阵型：默认预设 4-3-3 / 4-4-2 / 高位逼抢；自定义 A/B/C 存在本机，下一场重建队伍时生效
+function refreshTeamMenu(){
+  const btn = uiEl('btn-formation');
+  if(btn) btn.innerHTML = '🧩 阵型编辑<small>当前：' + formationName(G.formation) + ' · 拖动 11 个点位，完全自定义</small>';
+  const hint = uiEl('coin-hint');
+  if(hint) hint.textContent = '鱼币：' + fishCoins + ' · 每个球员单独加射门/速度/体力';
+}
+try{
+  const fs = localStorage.getItem('zhuj_formation_v1');
+  if(fs && (FORMATION_PRESETS[fs] || customForms[fs])) G.formation = fs;
+}catch(_){}
+
+// ---- 阵型编辑面板 ----
+let formEdit = null, formSel = 0, formDragging = false, formDirty = false;
+let formRaf = 0, formOpenAt = 0, formBgCanvas = null, formTween = null, formDropAt = 0, formTrail = [];
+let formNotice = '', formNoticeTimer = 0;
+const _uiHideTimers = Object.create(null);
+const FORM_VIEW = { x0:18, x1:302, y0:14, y1:426 };
+const FORM_ROLE_COLORS = { GK:'#ffd23c', DF:'#4ec3ff', MF:'#9fff7a', ST:'#ff7a7a' };
+function formPx(z){ return FORM_VIEW.x0 + (z + HALF_H) / (2*HALF_H) * (FORM_VIEW.x1 - FORM_VIEW.x0); }
+function formPy(x){ return FORM_VIEW.y1 - (x + HALF_W) / (2*HALF_W) * (FORM_VIEW.y1 - FORM_VIEW.y0); }
+function formRoleName(r){ return ({GK:'门将', DF:'后卫', MF:'中场', ST:'前锋'})[r] || r; }
+function formCopy(arr){ return arr.map(p=>[+p[0], +p[1], p[2]]); }
+function showUiPanel(id){
+  const p = document.getElementById(id); if(!p) return;
+  clearTimeout(_uiHideTimers[id]); _uiHideTimers[id] = 0;
+  p.classList.remove('hidden','closing');
+  p.style.display = 'none'; void p.offsetWidth; p.style.display = '';
+}
+function hideUiPanel(id){
+  const p = document.getElementById(id); if(!p || p.classList.contains('hidden')) return;
+  p.classList.remove('hidden');
+  p.classList.add('closing');
+  clearTimeout(_uiHideTimers[id]);
+  _uiHideTimers[id] = setTimeout(()=>{
+    p.classList.add('hidden'); p.classList.remove('closing');
+  }, 175);
+}
+window.openFormation = function(){
+  formEdit = formCopy(formationArray(G.formation));
+  formSel = 0; formDirty = false; formTween = null; formDropAt = 0; formTrail = [];
+  formNotice = ''; clearTimeout(formNoticeTimer);
+  buildFormSlots();
+  updateFormPick();
+  showUiPanel('formation-panel');
+  startFormAnim();
+  sfx('btn');
+};
+window.closeFormation = function(){
+  formDragging = false;
+  const c = uiEl('form-canvas'); if(c) c.classList.remove('dragging');
+  stopFormAnim();
+  hideUiPanel('formation-panel');
+};
+function refreshFormCurrent(){
+  const el = uiEl('form-current');
+  if(el) el.textContent = '当前：' + formationName(G.formation);
+}
+function buildFormSlots(){
+  refreshFormCurrent();
+  const row = uiEl('form-slots'); if(!row) return;
+  row.innerHTML = '';
+  ['c1','c2','c3'].forEach((k,i)=>{
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.slot = k;
+    b.className = 'slot-btn' + (G.formation===k ? ' sel' : '') + (customForms[k] ? '' : ' empty');
+    b.innerHTML = '<b>自定义 ' + 'ABC'[i] + '</b><small>' + (customForms[k] ? '已存 · 点击读取' : '空槽 · 读取 4-3-3') + '</small>';
+    b.onclick = ()=>loadFormSlot(k);
+    row.appendChild(b);
+  });
+  const saveRow = uiEl('form-save-row'); if(!saveRow) return;
+  saveRow.innerHTML = '';
+  ['c1','c2','c3'].forEach((k,i)=>{
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.save = k;
+    b.className = 'save-btn';
+    b.textContent = '存 ' + 'ABC'[i];
+    b.onclick = ()=>saveFormSlot(k);
+    saveRow.appendChild(b);
+  });
+}
+function loadFormSlot(key){  const f = customForms[key] || FORMATION_PRESETS['433'];
+  formLoadVisual(f);
+  formDirty = (key !== G.formation);
+  updateFormPick();
+  sfx('btn');
+}
+function saveFormSlot(key){
+  if(!formEdit) return;
+  customForms[key] = formCopy(formEdit);
+  saveCustomForms();
+  G.formation = key;
+  try{ localStorage.setItem('zhuj_formation_v1', key); }catch(_){}
+  formDirty = false;
+  refreshTeamMenu(); buildFormSlots(); updateFormPick();
+  const sb = uiEl('form-save-row') && uiEl('form-save-row').querySelector('[data-save="' + key + '"]');
+  if(sb){
+    sb.classList.add('saved'); sb.textContent = '已存 ✓';
+    setTimeout(()=>{ if(sb.isConnected){ sb.classList.remove('saved'); sb.textContent = '存 ' + key.slice(1).toUpperCase(); } }, 1400);
+  }
+  setFormNotice('已保存到自定义 ' + key.slice(1).toUpperCase() + ' · 下一场开球生效', 1700);
+  sayComment('🧩 已保存到自定义 ' + key.slice(1).toUpperCase() + '（下一场开球生效）');
+  sfx('btn');
+}
+window.formLoadPreset = function(kind){
+  let f;
+  if(kind === 'reset'){
+    f = customForms[G.formation] || FORMATION_PRESETS[G.formation] || FORMATION_PRESETS['433'];
+  } else {
+    f = FORMATION_PRESETS[kind] || FORMATION_PRESETS['433'];
+  }
+  formLoadVisual(f);
+  formDirty = true;
+  updateFormPick();
+  sfx('btn');
+};
+function formLoadVisual(next){
+  const from = [];
+  if(formEdit && next){
+    for(let i=0;i<11;i++){
+      const p = formEdit[i] || next[i];
+      from.push({ x:formPx(p[1]), y:formPy(p[0]) });
+    }
+  }
+  formEdit = formCopy(next);
+  formSel = 0; formTween = null;
+  if(from.length === 11) formTween = { from, start:performance.now(), dur:360 };
+  updateFormPick();
+}
+function setFormNotice(txt, dur){
+  formNotice = txt;
+  clearTimeout(formNoticeTimer);
+  updateFormPick();
+  formNoticeTimer = setTimeout(()=>{ formNotice = ''; updateFormPick(); }, dur || 1500);
+}
+function updateFormPick(dragging){
+  const el = uiEl('form-pick'); if(!el || !formEdit) return;
+  const p = formEdit[formSel] || formEdit[0];
+  const text = uiEl('form-pick-text');
+  let msg;
+  if(formNotice) msg = formNotice;
+  else if(dragging) msg = (formSel+1) + ' 号 · ' + formRoleName(p[2]) + ' · 拖动中，松手落位';
+  else msg = (formSel+1) + ' 号 · ' + formRoleName(p[2]) + ' · x ' + p[0].toFixed(1) + ' / z ' + p[1].toFixed(1);
+  if(text) text.textContent = msg;
+  el.classList.toggle('dirty', !!formDirty);
+  el.dataset.role = p[2];
+}
+function formRoundRect(g, x, y, w, h, r){
+  g.beginPath();
+  g.moveTo(x+r, y); g.lineTo(x+w-r, y); g.quadraticCurveTo(x+w, y, x+w, y+r);
+  g.lineTo(x+w, y+h-r); g.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  g.lineTo(x+r, y+h); g.quadraticCurveTo(x, y+h, x, y+h-r);
+  g.lineTo(x, y+r); g.quadraticCurveTo(x, y, x+r, y); g.closePath();
+}
+function buildFormBg(){
+  const c = document.createElement('canvas'); c.width = 320; c.height = 440;
+  const g = c.getContext('2d');
+  const W = 320, H = 440;
+  g.fillStyle = '#07130c'; g.fillRect(0,0,W,H);
+  // 草地
+  const grass = g.createLinearGradient(0,0,0,H);
+  grass.addColorStop(0,'#2f8f4e'); grass.addColorStop(.48,'#247f43'); grass.addColorStop(1,'#17592f');
+  g.fillStyle = grass; g.fillRect(0,0,W,H);
+  g.save();
+  g.beginPath(); g.rect(FORM_VIEW.x0, FORM_VIEW.y0, FORM_VIEW.x1-FORM_VIEW.x0, FORM_VIEW.y1-FORM_VIEW.y0); g.clip();
+  // 割草条纹
+  const bands = 12, bh = (FORM_VIEW.y1-FORM_VIEW.y0)/bands;
+  for(let i=0;i<bands;i++){
+    if(i%2===0){ g.fillStyle = 'rgba(255,255,255,.034)'; g.fillRect(FORM_VIEW.x0, FORM_VIEW.y0+i*bh, FORM_VIEW.x1-FORM_VIEW.x0, bh); }
+  }
+  // 灯光斜照
+  const light = g.createLinearGradient(0, FORM_VIEW.y0, W, FORM_VIEW.y1);
+  light.addColorStop(0,'rgba(220,255,220,.10)'); light.addColorStop(.45,'rgba(255,255,255,0)'); light.addColorStop(1,'rgba(0,0,0,.12)');
+  g.fillStyle = light; g.fillRect(0,0,W,H);
+  // 四周暗角
+  const vig = g.createRadialGradient(W/2,H/2,70,W/2,H/2,340);
+  vig.addColorStop(0,'rgba(0,0,0,0)'); vig.addColorStop(1,'rgba(0,18,8,.34)');
+  g.fillStyle = vig; g.fillRect(0,0,W,H);
+  g.restore();
+  // 球门网
+  const goalL = formPx(-3.66), goalR = formPx(3.66);
+  function net(x1,y1,x2,y2){
+    g.fillStyle = 'rgba(255,255,255,.055)'; g.fillRect(x1,y1,x2-x1,y2-y1);
+    g.strokeStyle = 'rgba(255,255,255,.32)'; g.lineWidth = .6;
+    for(let x=x1;x<=x2;x+=3.2){ g.beginPath(); g.moveTo(x,y1); g.lineTo(x,y2); g.stroke(); }
+    for(let y=y1;y<=y2;y+=3.2){ g.beginPath(); g.moveTo(x1,y); g.lineTo(x2,y); g.stroke(); }
+  }
+  net(goalL, FORM_VIEW.y0-11, goalR, FORM_VIEW.y0);
+  net(goalL, FORM_VIEW.y1, goalR, FORM_VIEW.y1+11);
+  // 场地线
+  g.strokeStyle = 'rgba(255,255,255,.78)'; g.lineWidth = 1.6;
+  g.strokeRect(FORM_VIEW.x0, FORM_VIEW.y0, FORM_VIEW.x1-FORM_VIEW.x0, FORM_VIEW.y1-FORM_VIEW.y0);
+  const midY = formPy(0), midX = (FORM_VIEW.x0+FORM_VIEW.x1)/2;
+  g.beginPath(); g.moveTo(FORM_VIEW.x0, midY); g.lineTo(FORM_VIEW.x1, midY); g.stroke();
+  g.beginPath(); g.arc(midX, midY, 27, 0, Math.PI*2); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(midX, midY, 2.1, 0, Math.PI*2); g.fill();
+  // 禁区 / 小禁区
+  const pbL = formPx(-20.16), pbR = formPx(20.16), pbTop = formPy(-36.5);
+  const obTop = formPy(36.5);
+  g.strokeRect(pbL, pbTop, pbR-pbL, FORM_VIEW.y1-pbTop);
+  g.strokeRect(pbL, FORM_VIEW.y0, pbR-pbL, obTop-FORM_VIEW.y0);
+  const gbL = formPx(-9.16), gbR = formPx(9.16), gbTop = formPy(-47);
+  const ogBot = formPy(47);
+  g.strokeRect(gbL, gbTop, gbR-gbL, FORM_VIEW.y1-gbTop);
+  g.strokeRect(gbL, FORM_VIEW.y0, gbR-gbL, ogBot-FORM_VIEW.y0);
+  // 点球点 + 弧线
+  const spotTop = formPy(41.5), spotBot = formPy(-41.5);
+  g.fillStyle = 'rgba(255,255,255,.82)';
+  [ [midX,spotTop,1.8], [midX,spotBot,1.8] ].forEach(function(a){ g.beginPath(); g.arc(a[0],a[1],a[2],0,Math.PI*2); g.fill(); });
+  g.beginPath(); g.arc(midX, spotTop, 25, .12*Math.PI, .88*Math.PI); g.stroke();
+  g.beginPath(); g.arc(midX, spotBot, 25, 1.12*Math.PI, 1.88*Math.PI); g.stroke();
+  // 角球弧
+  function corner(cx,cy,a0,a1){ g.beginPath(); g.arc(cx,cy,10,a0,a1); g.stroke(); }
+  corner(FORM_VIEW.x0, FORM_VIEW.y0, 0, Math.PI/2);
+  corner(FORM_VIEW.x1, FORM_VIEW.y0, Math.PI/2, Math.PI);
+  corner(FORM_VIEW.x1, FORM_VIEW.y1, Math.PI, Math.PI*1.5);
+  corner(FORM_VIEW.x0, FORM_VIEW.y1, Math.PI*1.5, Math.PI*2);
+  // 门柱
+  g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(goalL, FORM_VIEW.y0); g.lineTo(goalR, FORM_VIEW.y0); g.stroke();
+  g.beginPath(); g.moveTo(goalL, FORM_VIEW.y1); g.lineTo(goalR, FORM_VIEW.y1); g.stroke();
+  formBgCanvas = c;
+}
+function startFormAnim(){
+  stopFormAnim();
+  formOpenAt = performance.now();
+  const tick = (t)=>{ drawFormEditor(t); formRaf = requestAnimationFrame(tick); };
+  formRaf = requestAnimationFrame(tick);
+}
+function stopFormAnim(){
+  if(formRaf) cancelAnimationFrame(formRaf);
+  formRaf = 0;
+}
+function drawFormEditor(now){
+  const c = uiEl('form-canvas'); if(!c || !formEdit) return;
+  const g = c.getContext('2d');
+  const t = now || performance.now();
+  if(!formBgCanvas) buildFormBg();
+  g.clearRect(0,0,c.width,c.height);
+  g.drawImage(formBgCanvas, 0, 0);
+  // 缓慢扫过的场地高光，让静止的战术板有一点呼吸感
+  const sweep = ((t/7200) % 1) * (c.width + 260) - 130;
+  const sweepGrad = g.createLinearGradient(sweep - 90, 0, sweep + 90, 0);
+  sweepGrad.addColorStop(0, 'rgba(255,255,255,0)');
+  sweepGrad.addColorStop(.5, 'rgba(210,255,225,.055)');
+  sweepGrad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = sweepGrad; g.fillRect(0, 0, c.width, c.height);
+  // 拖动残影
+  formTrail = formTrail.filter(tr => t - tr.t < 250);
+  formTrail.forEach(tr=>{
+    const age = (t - tr.t) / 250;
+    g.save(); g.globalAlpha = (1-age)*0.16;
+    g.fillStyle = tr.color; g.beginPath(); g.arc(tr.x, tr.y, 8 - age*3, 0, Math.PI*2); g.fill(); g.restore();
+  });
+  const openBase = formOpenAt || (t - 9999);
+  const order = [];
+  for(let i=0;i<formEdit.length;i++){ if(i !== formSel) order.push(i); }
+  if(formSel >= 0 && formSel < formEdit.length) order.push(formSel);
+  let tweenActive = false;
+  order.forEach((i, oi)=>{
+    const p = formEdit[i]; if(!p) return;
+    let sx = formPx(p[1]), sy = formPy(p[0]);
+    if(formTween && formTween.from[i]){
+      const k = Math.min(1, (t - formTween.start) / formTween.dur);
+      const e = 1 - Math.pow(1-k, 3);
+      sx = formTween.from[i].x + (sx - formTween.from[i].x) * e;
+      sy = formTween.from[i].y + (sy - formTween.from[i].y) * e;
+      if(k < 1) tweenActive = true;
+    }
+    // 打开面板：圆点依次飞入
+    const ap = Math.min(1, Math.max(0, (t - openBase - i*17) / 410));
+    const appear = ap < 1 ? 1 - Math.pow(1-ap, 3) : 1;
+    sy += (1 - appear) * 24;
+    let sc = 0.92 + 0.08*appear;
+    if(i === formSel) sc += 0.028 * Math.sin(t/250);
+    if(i === formSel && formDragging) sc = 1.13;
+    if(i === formSel && formDropAt){
+      const dk = Math.min(1, (t - formDropAt) / 360);
+      if(dk < 1) sc += Math.sin(dk * Math.PI) * 0.15;
+    }
+    const color = FORM_ROLE_COLORS[p[2]] || '#dce8f2';
+    if(i === formSel && formDragging){
+      formTrail.push({ x:sx, y:sy, color:color, t:t });
+      if(formTrail.length > 10) formTrail.shift();
+    }
+    g.save();
+    g.globalAlpha = appear;
+    // 选中光晕
+    if(i === formSel){
+      const pulse = 24 + Math.sin(t/230) * 4;
+      const halo = g.createRadialGradient(sx, sy, 3, sx, sy, pulse);
+      halo.addColorStop(0, 'rgba(255,236,158,.34)');
+      halo.addColorStop(.55, 'rgba(255,210,74,.16)');
+      halo.addColorStop(1, 'rgba(255,200,60,0)');
+      g.fillStyle = halo; g.beginPath(); g.arc(sx, sy, pulse, 0, Math.PI*2); g.fill();
+    }
+    // 投影
+    g.globalAlpha = appear * .34;
+    g.fillStyle = '#00120a';
+    g.beginPath(); g.ellipse(sx, sy + 10*sc, 9.5*sc, 3.8*sc, 0, 0, Math.PI*2); g.fill();
+    g.globalAlpha = appear;
+    // 球员圆点
+    const rad = 11 * sc;
+    g.beginPath(); g.arc(sx, sy, rad, 0, Math.PI*2);
+    g.fillStyle = color; g.fill();
+    const hl = g.createRadialGradient(sx - 4*sc, sy - 5*sc, 1, sx, sy, 12*sc);
+    hl.addColorStop(0, 'rgba(255,255,255,.72)');
+    hl.addColorStop(.42, 'rgba(255,255,255,.10)');
+    hl.addColorStop(1, 'rgba(0,0,0,.18)');
+    g.fillStyle = hl; g.beginPath(); g.arc(sx, sy, rad, 0, Math.PI*2); g.fill();
+    g.lineWidth = i===formSel ? 2.2 : 1.7;
+    g.strokeStyle = i===formSel ? 'rgba(255,255,255,.98)' : 'rgba(4,16,24,.62)';
+    g.beginPath(); g.arc(sx, sy, rad, 0, Math.PI*2); g.stroke();
+    // 号码
+    g.fillStyle = '#091720'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '900 ' + Math.max(8, 10.5*sc) + 'px system-ui,-apple-system,sans-serif';
+    g.fillText(String(i+1), sx, sy + .5);
+    // 选中虚线环
+    if(i === formSel){
+      g.globalAlpha = appear * .95;
+      g.strokeStyle = 'rgba(255,233,162,.92)'; g.lineWidth = 1.4;
+      g.setLineDash([4,5]); g.lineDashOffset = -(t/28) % 18;
+      g.beginPath(); g.arc(sx, sy, rad + 5.5, 0, Math.PI*2); g.stroke();
+      g.setLineDash([]);
+    }
+    // 拖动坐标胶囊
+    if(i === formSel && formDragging){
+      const label = 'x ' + p[0].toFixed(1) + '  z ' + p[1].toFixed(1);
+      g.font = '800 8px ui-monospace,Consolas,monospace';
+      const tw = g.measureText(label).width, bw = tw + 12, bh = 17;
+      let bx = Math.max(4, Math.min(c.width - bw - 4, sx - bw/2));
+      let by = sy - rad - 22;
+      if(by < 4) by = sy + rad + 8;
+      g.globalAlpha = appear;
+      g.fillStyle = 'rgba(3,13,21,.9)'; formRoundRect(g, bx, by, bw, bh, 7); g.fill();
+      g.strokeStyle = 'rgba(255,220,120,.5)'; g.lineWidth = 1; g.stroke();
+      g.fillStyle = '#ffe7a6'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(label, bx + bw/2, by + bh/2 + .5);
+    }
+    g.restore();
+  });
+  if(formTween && !tweenActive) formTween = null;
+}
+function formEventPoint(e){
+  const c = uiEl('form-canvas');
+  const r = c.getBoundingClientRect();
+  return {
+    px: (e.clientX - r.left) * c.width / r.width,
+    py: (e.clientY - r.top) * c.height / r.height
+  };
+}
+function formPickAt(px, py){
+  let best = -1, bd = 1e9;
+  formEdit.forEach((p,i)=>{
+    const d = Math.hypot(px - formPx(p[1]), py - formPy(p[0]));
+    if(d < bd){ bd = d; best = i; }
+  });
+  return bd <= 22 ? best : -1;
+}
+function formMoveTo(px, py){
+  if(formSel < 0 || !formEdit) return;
+  const z = (px - FORM_VIEW.x0) / (FORM_VIEW.x1 - FORM_VIEW.x0) * 2 * HALF_H - HALF_H;
+  const x = (FORM_VIEW.y1 - py) / (FORM_VIEW.y1 - FORM_VIEW.y0) * 2 * HALF_W - HALF_W;
+  const nx = Math.round(clampFormX(x) * 2) / 2;
+  const nz = Math.round(clampFormZ(z) * 2) / 2;
+  if(nx !== formEdit[formSel][0] || nz !== formEdit[formSel][1]) formDirty = true;
+  formEdit[formSel][0] = nx;
+  formEdit[formSel][1] = nz;
+}
+(function(){
+  const c = document.getElementById('form-canvas');
+  if(!c) return;
+  c.addEventListener('pointerdown', function(e){
+    if(!formEdit) return;
+    const pt = formEventPoint(e);
+    const idx = formPickAt(pt.px, pt.py);
+    if(idx < 0) return;
+    formSel = idx; formDragging = true; formTween = null; formDropAt = 0; formTrail = [];
+    c.classList.add('dragging');
+    try{ c.setPointerCapture(e.pointerId); }catch(_){}
+    updateFormPick(true);
+    e.preventDefault();
+  });
+  c.addEventListener('pointermove', function(e){
+    if(!formDragging) return;
+    const pt = formEventPoint(e);
+    formMoveTo(pt.px, pt.py);
+    e.preventDefault();
+  });
+  function endDrag(e){
+    if(!formDragging) return;
+    formDragging = false;
+    formDropAt = performance.now();
+    c.classList.remove('dragging');
+    updateFormPick(false);
+    try{ c.releasePointerCapture(e.pointerId); }catch(_){}
+  }
+  c.addEventListener('pointerup', endDrag);
+  c.addEventListener('pointercancel', endDrag);
+})();
+
+// ---- 球员加点面板 ----
+let upgSel = 0, upgJust = null, coinShown = 0, _coinRaf = 0;
+window.openUpgrade = function(){
+  renderUpgradeList();
+  showUiPanel('upgrade-panel');
+  const from = coinShown;
+  refreshCoinBar();
+  animateCoin(from, fishCoins);
+  coinShown = fishCoins;
+  sfx('btn');
+};
+window.closeUpgrade = function(){
+  hideUiPanel('upgrade-panel');
+};
+function refreshCoinBar(){
+  const num = uiEl('coin-num');
+  if(num) num.textContent = String(fishCoins);
+}
+function animateCoin(from, to){
+  const el = uiEl('coin-num'); if(!el) return;
+  cancelAnimationFrame(_coinRaf);
+  if(from === to){ el.textContent = String(to); return; }
+  el.textContent = String(Math.round(from));
+  const bar = uiEl('coin-balance');
+  if(bar){ bar.classList.remove('bump'); void bar.offsetWidth; bar.classList.add('bump'); }
+  const t0 = performance.now(), dur = 430;
+  function step(t){
+    const k = Math.min(1, (t-t0)/dur);
+    const e = 1 - Math.pow(1-k, 3);
+    el.textContent = String(Math.round(from + (to-from)*e));
+    if(k < 1) _coinRaf = requestAnimationFrame(step);
+    else el.textContent = String(to);
+  }
+  _coinRaf = requestAnimationFrame(step);
+}
+function flyCoin(rect, text){
+  if(!rect) return;
+  const bar = uiEl('coin-balance');
+  const br = bar ? bar.getBoundingClientRect() : null;
+  const f = document.createElement('div');
+  f.className = 'upg-fly';
+  f.textContent = text;
+  const fromX = rect.left + rect.width/2, fromY = rect.top + rect.height/2;
+  const toX = br ? br.left + br.width/2 : fromX;
+  const toY = br ? br.top + br.height/2 : fromY - 80;
+  f.style.left = fromX + 'px';
+  f.style.top = fromY + 'px';
+  document.body.appendChild(f);
+  const t0 = performance.now(), dur = 680;
+  function step(t){
+    const k = Math.min(1, (t-t0)/dur);
+    const e = 1 - Math.pow(1-k, 2.4);
+    const x = (toX-fromX)*e, y = (toY-fromY)*e;
+    f.style.transform = 'translate(-50%,-50%) translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + (1 - .58*e).toFixed(3) + ')';
+    f.style.opacity = k < .7 ? '1' : String(Math.max(0, 1 - (k-.7)/.3));
+    if(k < 1) requestAnimationFrame(step);
+    else { try{ f.remove(); }catch(_){} }
+  }
+  requestAnimationFrame(step);
+}
+function renderUpgradeList(){
+  refreshCoinBar();
+  const box = uiEl('upg-list'); if(!box) return;
+  box.innerHTML = '';
+  const picker = document.createElement('div');
+  picker.className = 'upg-picker'; picker.id = 'upg-picker';
+  const detail = document.createElement('div');
+  detail.className = 'upg-detail'; detail.id = 'upg-detail';
+  box.appendChild(picker); box.appendChild(detail);
+  buildUpgradePicker();
+  renderUpgradeDetail(true);
+}
+function buildUpgradePicker(){
+  const pick = uiEl('upg-picker'); if(!pick) return;
+  pick.innerHTML = '';
+  const fmt = formationArray(G.formation);
+  for(let i=0;i<11;i++){
+    const role = (fmt[i] && fmt[i][2]) || FORMATION[i][2];
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'upg-chip' + (i===upgSel ? ' on' : '');
+    chip.dataset.role = role;
+    chip.dataset.idx = i;
+    chip.style.setProperty('--i', i);
+    chip.title = (i+1) + ' 号 · ' + formRoleName(role);
+    chip.innerHTML = '<b>' + (i+1) + '</b><small>' + formRoleName(role).slice(0,1) + '</small>';
+    chip.onclick = ()=>{
+      if(upgSel === i) return;
+      upgSel = i;
+      syncUpgradePicker();
+      renderUpgradeDetail(true);
+      sfx('btn');
+    };
+    pick.appendChild(chip);
+  }
+  syncUpgradePicker();
+}
+function syncUpgradePicker(){
+  const pick = uiEl('upg-picker'); if(!pick) return;
+  const chips = pick.querySelectorAll('.upg-chip');
+  chips.forEach((c,i)=>{
+    c.classList.toggle('on', i===upgSel);
+    const tot = UPG_KEYS.reduce((n,k)=>n + upgExtra(i,k), 0);
+    let badge = c.querySelector('.chip-up');
+    if(tot){
+      if(!badge){ badge = document.createElement('em'); badge.className = 'chip-up'; c.appendChild(badge); }
+      badge.textContent = '+' + tot;
+    } else if(badge){
+      badge.remove();
+    }
+  });
+}
+function upgradeTip(key, lv){
+  const def = UPG_DEFS[key], e = lv - 1;
+  if(!e) return def.tip;
+  if(key === 'shoot') return def.tip + ' · 当前 +' + (e*6) + '%';
+  if(key === 'speed') return def.tip + ' · 当前 +' + (e*2) + '%';
+  const pct = Math.round((1 - Math.pow(1/1.08, e)) * 100);
+  return def.tip + ' · 当前 -' + pct + '%';
+}
+function renderUpgradeDetail(animate){
+  const det = uiEl('upg-detail'); if(!det) return;
+  det.classList.toggle('no-in', animate === false);
+  const fmt = formationArray(G.formation);
+  const role = (fmt[upgSel] && fmt[upgSel][2]) || FORMATION[upgSel][2];
+  const total = UPG_KEYS.reduce((n,k)=>n + upgExtra(upgSel,k), 0);
+  det.innerHTML = '';
+  const head = document.createElement('div');
+  head.className = 'upg-detail-head';
+  head.innerHTML = '<div class="upg-avatar" data-role="' + role + '">' + (upgSel+1) + '</div>' +
+    '<div class="upg-detail-name"><b>' + (upgSel+1) + ' 号球员</b><small>' + formRoleName(role) + ' · 单独加点</small></div>' +
+    '<div class="upg-total">' + (total ? '已加点 ' + total + ' / 12' : '尚未加点') + '</div>';
+  det.appendChild(head);
+  UPG_KEYS.forEach(key=>{
+    const def = UPG_DEFS[key];
+    const extra = upgExtra(upgSel, key);
+    const lv = extra + 1;
+    const cost = upgCost(upgSel, key);
+    const isJust = !!(upgJust && upgJust.idx === upgSel && upgJust.key === key);
+    const stat = document.createElement('div');
+    stat.className = 'upg-stat' + (isJust ? ' bought' : '');
+    stat.dataset.key = key;
+    let pips = '';
+    for(let j=0;j<5;j++){
+      pips += '<span class="pip' + (j<lv ? ' on' : '') + (isJust && j===lv-1 ? ' just' : '') + '"></span>';
+    }
+    stat.innerHTML = '<div class="stat-icon">' + def.icon + '</div>' +
+      '<div class="stat-main">' +
+        '<div class="stat-line"><b>' + def.name + '</b><span class="stat-now">Lv ' + lv + ' / 5</span></div>' +
+        '<div class="pips">' + pips + '</div>' +
+        '<div class="stat-tip">' + upgradeTip(key, lv) + '</div>' +
+      '</div>';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'upg-buy';
+    if(cost === null){
+      btn.disabled = true; btn.innerHTML = '已满级';
+    } else if(fishCoins < cost){
+      btn.disabled = true; btn.innerHTML = '差 ' + (cost-fishCoins) + '<b>🪙</b>';
+      btn.title = '升级需要 ' + cost + ' 鱼币';
+    } else {
+      btn.innerHTML = '升级<b>' + cost + ' 🪙</b>';
+      btn.title = '花费 ' + cost + ' 鱼币';
+    }
+    btn.onclick = ()=>{ if(!btn.disabled) buyUpgrade(upgSel, key, btn); };
+    stat.appendChild(btn);
+    det.appendChild(stat);
+  });
+  if(upgJust) upgJust = null;
+}
+window.buyUpgrade = function(idx, key, btn){
+  const cost = upgCost(idx, key);
+  if(cost === null) return;
+  if(fishCoins < cost){
+    if(btn){ btn.classList.remove('deny'); void btn.offsetWidth; btn.classList.add('deny'); }
+    return;
+  }
+  const rect = btn ? btn.getBoundingClientRect() : null;
+  const from = fishCoins;
+  fishCoins -= cost;
+  const o = playerUpg[idx] || (playerUpg[idx] = {});
+  o[key] = upgExtra(idx, key) + 1;
+  saveCoins(); saveUpgrades(); refreshTeamMenu();
+  upgSel = idx; upgJust = { idx:idx, key:key };
+  syncUpgradePicker();
+  renderUpgradeDetail(false);
+  refreshCoinBar();
+  animateCoin(from, fishCoins);
+  coinShown = fishCoins;
+  if(rect) flyCoin(rect, '-' + cost + ' 🪙');
+  sayComment('💰 ' + (idx+1) + ' 号 ' + UPG_DEFS[key].name + ' 升到 Lv ' + (o[key]+1));
+  sfx('coin');
+};
+
+// 比赛结算鱼币：赢球基础 + 困难/噩梦每球奖励；训练场、守门员、关卡、联机不发。
+function grantMatchCoins(){
+  if(G.coinsAwarded) return 0;
+  G.coinsAwarded = true;
+  if(G.training || G.keeperMode || G.levelMode) return 0;
+  if(typeof NET !== 'undefined' && NET && NET.role) return 0;
+  const my = G.score[G.userTeam], opp = G.score[1-G.userTeam];
+  let gain = 0;
+  if(my > opp) gain += ({ easy:25, hard:50, nightmare:70 }[G.difficulty] || 25);
+  if(G.difficulty === 'hard') gain += my;
+  else if(G.difficulty === 'nightmare') gain += my * 2;
+  if(gain > 0){
+    fishCoins += gain;
+    saveCoins();
+    refreshTeamMenu();
+  }
+  return gain;
+}
+refreshTeamMenu();
 function updateScoreboard(){
-  document.getElementById('scoreA').textContent = G.score[0];
-  document.getElementById('scoreB').textContent = G.score[1];
+  const ea = uiEl('scoreA'), eb = uiEl('scoreB');
+  const a = String(G.score[0]), b = String(G.score[1]);
+  if(ea && ea.textContent !== a) ea.textContent = a;
+  if(eb && eb.textContent !== b) eb.textContent = b;
   // 脏标记：比分或信息变化才重绘电子屏（减少高频重绘开销）
   const key = G.score[0]+':'+G.score[1]+'|'+(G.screenMsg||'');
   if(key!==G.lastScreenKey){ G.lastScreenKey=key; paintScreen(); }
 }
 function updateStatsPanel(){
-  const el = document.getElementById('stats'); if(!el) return;
+  const el = uiEl('stats'); if(!el) return;
   const s = G.stats, tot = s.possT[0]+s.possT[1];
   const pa = tot>0? Math.round(s.possT[0]/tot*100) : 50;
   const txt = '<b style="color:#7fd4ff">' + TEAM_COLORS[0].name + '</b> ' + pa + '% · 射' + s.shots[0] +
@@ -3670,6 +4808,88 @@ function updateStatsPanel(){
   if(txt !== el._v){ el._v = txt; el.innerHTML = txt; }
 }
 function skipReplay(){ if(G.state==='replay') G.stateT = 0.001; }
+
+// ---------------- 战绩分享图 ----------------
+// 结算页把比分/结果画成一张 900×1200 的图直接下载，方便发同学群
+function shareResult(){
+  try{
+    const C = document.createElement('canvas');
+    C.width = 900; C.height = 1200;
+    const x = C.getContext('2d');
+    // 背景：深蓝渐变 + 球场线条
+    const bg = x.createLinearGradient(0, 0, 0, 1200);
+    bg.addColorStop(0, '#07121f');
+    bg.addColorStop(0.55, '#0b2237');
+    bg.addColorStop(1, '#061019');
+    x.fillStyle = bg; x.fillRect(0, 0, 900, 1200);
+    x.strokeStyle = 'rgba(120,200,255,.10)'; x.lineWidth = 3;
+    for(let i=0;i<9;i++){ x.beginPath(); x.arc(450, 620, 120 + i*70, 0, Math.PI*2); x.stroke(); }
+    x.strokeStyle = 'rgba(120,200,255,.16)'; x.lineWidth = 4;
+    x.strokeRect(70, 150, 760, 900);
+    x.beginPath(); x.moveTo(70, 600); x.lineTo(830, 600); x.stroke();
+    x.beginPath(); x.arc(450, 600, 110, 0, Math.PI*2); x.stroke();
+    // 顶部赛事名
+    x.textAlign = 'center';
+    x.fillStyle = '#ffd24a';
+    x.font = '900 46px "Microsoft YaHei", system-ui, sans-serif';
+    x.fillText('🏆 zhuj杯 · 足球冠军赛', 450, 105);
+    x.fillStyle = 'rgba(200,230,255,.55)';
+    x.font = '500 24px "Microsoft YaHei", system-ui, sans-serif';
+    x.fillText('鱼虾足球游戏大战 · ' + (G.training? '训练场' : (G.matchSize===3? '3v3' : '11v11')), 450, 145);
+    // 结果标题
+    const title = (document.getElementById('end-title')||{}).textContent || '比赛结束';
+    x.fillStyle = '#eaf6ff';
+    x.font = '900 52px "Microsoft YaHei", system-ui, sans-serif';
+    x.fillText(title, 450, 300);
+    // 比分
+    const score = (document.getElementById('end-score')||{}).textContent || '0 : 0';
+    x.fillStyle = '#7fd4ff';
+    x.font = '900 150px "Microsoft YaHei", system-ui, sans-serif';
+    x.fillText(score, 450, 480);
+    // 队伍名
+    x.font = '700 32px "Microsoft YaHei", system-ui, sans-serif';
+    x.fillStyle = '#4ec3ff'; x.fillText('🐟 小鱼鱼', 250, 540);
+    x.fillStyle = '#ff7a7a'; x.fillText('🦐 小虾虾', 650, 540);
+    // 结果说明（自动换行）
+    const msg = (document.getElementById('end-msg')||{}).textContent || '';
+    x.fillStyle = '#cfe8ff';
+    x.font = '600 30px "Microsoft YaHei", system-ui, sans-serif';
+    const maxW = 720;
+    let line = '', yy = 660;
+    for(const ch of msg){
+      if(x.measureText(line + ch).width > maxW){ x.fillText(line, 450, yy); line = ch; yy += 46; }
+      else line += ch;
+    }
+    if(line) x.fillText(line, 450, yy);
+    // 上一场进球记录（最多 5 条）
+    const goals = (G.goalLog || []).slice(-5);
+    if(goals.length){
+      x.font = '500 26px "Microsoft YaHei", system-ui, sans-serif';
+      x.fillStyle = 'rgba(220,240,255,.78)';
+      let gy = 820;
+      goals.forEach(function(g){
+        const t = '⚽ ' + (TEAM_COLORS[g.team]? TEAM_COLORS[g.team].name : '') + (g.num? ' #'+g.num : '') + ' · 第' + g.minute + '分钟';
+        x.fillText(t, 450, gy); gy += 40;
+      });
+    }
+    // 底部
+    x.fillStyle = 'rgba(160,200,235,.6)';
+    x.font = '500 24px "Microsoft YaHei", system-ui, sans-serif';
+    x.fillText(new Date().toLocaleString('zh-CN'), 450, 1080);
+    x.fillStyle = '#ffd24a';
+    x.font = '700 26px "Microsoft YaHei", system-ui, sans-serif';
+    x.fillText('zhuj杯 · 2027 赛季', 450, 1125);
+    // 下载
+    const url = C.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'zhuj杯战绩_' + new Date().toISOString().slice(0,10) + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    sayComment('📷 战绩图已保存到下载文件夹');
+  }catch(e){
+    sayComment('📷 战绩图生成失败：' + (e && e.message ? e.message : '浏览器不支持'));
+  }
+}
 function applyDifficulty(d){
   var rank = !!G.rankMode;
   var online = !!(typeof NET !== 'undefined' && NET && NET.role);
@@ -3712,7 +4932,7 @@ function applyDifficulty(d){
     USER_SPRINT_BOOST = 2.0; AI_SHOOT_RANGE = 14;
     G.aiStyle = 'nightmare';
   } else if(d==='hard'){
-    // 困难：原噩梦对手，但我方门将和队友全部去掉，只留玩家本人。
+    // 困难：原噩梦强度，但双方都是完整 11 人（不删我方队友和门将）
     AI_SPRINT = 12.6; AI_TACKLE_CHANCE = 0.54; AI_PICKUP_R = 1.55;
     USER_SPRINT_BOOST = 2.0; AI_SHOOT_RANGE = 14;
     G.aiStyle = 'nightmare';
@@ -3736,7 +4956,7 @@ function applyDifficulty(d){
   } else if(d==='nightmare'){
     sayComment('😈 噩梦模式：我方门将消失，对方门将100%扑救，我方队友全面削弱（你的跑动不变）');
   } else if(d==='hard'){
-    sayComment('🔥 困难模式：原噩梦强度，但我方门将和队友全部撤下，只剩你一个人');
+    sayComment('🔥 困难模式：原噩梦强度，双方完整 11v11，我方门将和队友都在');
   } else {
     sayComment('😊 简单模式：对手是原困难强度，我方队友和门将削弱，你的跑动不变');
   }
@@ -3806,31 +5026,42 @@ document.getElementById('btn-restart').onclick = ()=>{ startGame(); };
 
 // 小地图
 const mm = document.getElementById('mm'), mmg = mm.getContext('2d');
+// 小地图静态层（草地/边线/中圈/球门）只画一次，每帧 drawImage + 球员点，
+// 像素结果和原来逐帧重画完全一致，省掉每帧十几次路径绘制。
+let mmStatic = null;
+function mmPX(x){ return (x+HALF_W)/FIELD_W*mm.width; }
+function mmPZ(z){ return (z+HALF_H)/FIELD_H*mm.height; }
+function buildMmStatic(){
+  const W = mm.width, H = mm.height;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle='#2f7d3a'; g.fillRect(0,0,W,H);
+  g.strokeStyle='rgba(255,255,255,.8)'; g.lineWidth=2;
+  g.strokeRect(2,2,W-4,H-4);
+  g.beginPath(); g.moveTo(W/2,2); g.lineTo(W/2,H-2); g.stroke();
+  g.beginPath(); g.arc(W/2,H/2, H*0.13, 0, Math.PI*2); g.stroke();
+  g.fillStyle='#fff';
+  g.fillRect(mmPX(HALF_W)-2, mmPZ(-3.66), 4, mmPZ(3.66)-mmPZ(-3.66));
+  g.fillRect(mmPX(-HALF_W)-2, mmPZ(-3.66), 4, mmPZ(3.66)-mmPZ(-3.66));
+  mmStatic = c;
+}
 function drawMinimap(){
   if(G.keeperMode){ drawKeeperRadar(); return; }
+  if(!mmStatic) buildMmStatic();
   const W=mm.width, H=mm.height;
   mmg.clearRect(0,0,W,H);
-  mmg.fillStyle='#2f7d3a'; mmg.fillRect(0,0,W,H);
-  mmg.strokeStyle='rgba(255,255,255,.8)'; mmg.lineWidth=2;
-  mmg.strokeRect(2,2,W-4,H-4);
-  mmg.beginPath(); mmg.moveTo(W/2,2); mmg.lineTo(W/2,H-2); mmg.stroke();
-  mmg.beginPath(); mmg.arc(W/2,H/2, H*0.13, 0, Math.PI*2); mmg.stroke();
-  const px = x=> (x+HALF_W)/FIELD_W*W;
-  const pz = z=> (z+HALF_H)/FIELD_H*H;
-  mmg.fillStyle='#fff';
-  mmg.fillRect(px(HALF_W)-2, pz(-3.66), 4, pz(3.66)-pz(-3.66));
-  mmg.fillRect(px(-HALF_W)-2, pz(-3.66), 4, pz(3.66)-pz(-3.66));
+  mmg.drawImage(mmStatic,0,0);
   for(let side=0;side<2;side++){
     for(const p of G.teams[side]){
       mmg.fillStyle = side===0? '#4ec3ff':'#ff7a7a';
       if(G.userTeam===side && p.idx===G.activeIdx){
         mmg.fillStyle='#9fff7a';
-        mmg.beginPath(); mmg.arc(px(p.pos.x),pz(p.pos.z),4,0,Math.PI*2); mmg.fill();
+        mmg.beginPath(); mmg.arc(mmPX(p.pos.x),mmPZ(p.pos.z),4,0,Math.PI*2); mmg.fill();
       }
-      mmg.beginPath(); mmg.arc(px(p.pos.x),pz(p.pos.z),2.6,0,Math.PI*2); mmg.fill();
+      mmg.beginPath(); mmg.arc(mmPX(p.pos.x),mmPZ(p.pos.z),2.6,0,Math.PI*2); mmg.fill();
     }
   }
-  mmg.fillStyle='#fff'; mmg.beginPath(); mmg.arc(px(ball.pos.x),pz(ball.pos.z),2.6,0,Math.PI*2); mmg.fill();
+  mmg.fillStyle='#fff'; mmg.beginPath(); mmg.arc(mmPX(ball.pos.x),mmPZ(ball.pos.z),2.6,0,Math.PI*2); mmg.fill();
 }
 
 // ---------------- Keeper mode (classmate version, ported verbatim: player keeps goal vs 3 / 7 / 11 AI attackers) ----------------
@@ -4101,7 +5332,7 @@ function restoreNormalUI(){
   if(a) a.innerHTML='<span class="badge">🐟</span>小鱼鱼';
   if(b) b.innerHTML='<span class="badge">🦐</span>小虾虾';
   var tt=document.getElementById('tournament-tag');
-  if(tt) tt.innerHTML='🏆 zhuj杯 · 足球冠军赛 <span style="font-size:10px;opacity:.75">V1.0.1</span>';
+  if(tt) tt.innerHTML='🏆 zhuj杯 · 足球冠军赛 <span style="font-size:10px;opacity:.75">V1.0.5</span>';
   var ch=document.getElementById('controls-hint'); if(ch) ch.innerHTML=keeperOrigHintHTML;
   var ts=document.getElementById('t-shoot'); if(ts) ts.innerHTML='<span class="ic">⚽</span>射门';
   var tp=document.getElementById('t-pass'); if(tp) tp.innerHTML='<span class="ic">🎯</span>传球';
@@ -4325,8 +5556,8 @@ function keeperTrySave(b){
   return true;
 }
 function updateKeeperHUD(){
-  var top=document.getElementById('kh-top'), tm=document.getElementById('kh-time');
-  var sub=document.getElementById('kh-sub'), bar=document.getElementById('kh-bar-fill');
+  var top=uiEl('kh-top'), tm=uiEl('kh-time');
+  var sub=uiEl('kh-sub'), bar=uiEl('kh-bar-fill');
   if(top){
     if(G.keeperRankMode) top.textContent = '🏅 守门排位 · 困难 · '+G.keeperAttackers+' 人进攻';
     else top.textContent = (G.keeperEndless? '♾ 无尽 · 😈 噩梦' : '🧤 '+keeperLevelName(G.keeperLevel)) + ' · '+G.keeperAttackers+' 人进攻';
@@ -4342,7 +5573,7 @@ function updateKeeperHUD(){
 // 球被踢到画面外（多半在中场）时，顶部给个方向+距离提示
 var _kpBallV = null;
 function updateKeeperBallArrow(){
-  var el = document.getElementById('kp-ball-arrow');
+  var el = uiEl('kp-ball-arrow');
   if(!el) return;
   if(!G.keeperMode){ el.style.display = 'none'; return; }
   if(!_kpBallV) _kpBallV = new THREE.Vector3();
@@ -4743,6 +5974,57 @@ function updateCamera(dt){
   }
 }
 
+// ---------------- 手柄（Gamepad API） ----------------
+// 标准映射：左摇杆移动，A/RT 射门，B 传球，X 切人，Y/RT 冲刺，LB 镜头，Start 暂停
+let _padPrev = [];
+const _padKeys = new Set();
+function pollGamepad(){
+  if(typeof navigator === 'undefined' || !navigator.getGamepads) return;
+  const pads = navigator.getGamepads();
+  let gp = null;
+  for(let i=0;i<pads.length;i++){ if(pads[i] && pads[i].connected){ gp = pads[i]; break; } }
+  if(!gp){
+    if(G.padActive){
+      G.padActive = false;
+      _padKeys.forEach(function(k){ keys[k] = false; });
+      _padKeys.clear(); _padPrev = [];
+    }
+    return;
+  }
+  G.padActive = true;
+  const dz = 0.24;
+  const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+  const btn = function(i){ const b = gp.buttons[i]; return !!(b && b.pressed); };
+  const want = {
+    KeyA: ax < -dz, KeyD: ax > dz, KeyW: ay < -dz, KeyS: ay > dz,
+    ShiftLeft: btn(3) || btn(7)
+  };
+  Object.keys(want).forEach(function(k){
+    if(want[k]){ keys[k] = true; _padKeys.add(k); }
+    else if(_padKeys.has(k)){ keys[k] = false; _padKeys.delete(k); }
+  });
+  // 方向键也可（部分手柄十字键是按钮 12~15）
+  const wantArrow = { ArrowUp: btn(12), ArrowDown: btn(13), ArrowLeft: btn(14), ArrowRight: btn(15) };
+  Object.keys(wantArrow).forEach(function(k){
+    if(wantArrow[k]){ keys[k] = true; _padKeys.add(k); }
+    else if(_padKeys.has(k)){ keys[k] = false; _padKeys.delete(k); }
+  });
+  const edge = function(i){
+    const now = btn(i), was = !!_padPrev[i];
+    _padPrev[i] = now;
+    return now && !was;
+  };
+  const a = edge(0), b = edge(1), x = edge(2), lb = edge(4) || edge(6), rt = edge(7), start = edge(9);
+  _padPrev[7] = btn(7); _padPrev[9] = btn(9);
+  if(G.state === 'play' && !G.paused){
+    if(a || rt) requestAction('shoot');
+    if(b) requestAction('pass');
+    if(x) switchPlayer();
+  }
+  if(lb){ if(G.keeperMode && typeof toggleKeeperCam === 'function') toggleKeeperCam(); else cycleCamera(); }
+  if(start) togglePause();
+}
+
 // ---------------- 主循环 ----------------
 let last = performance.now();
 let __idleT = 0;
@@ -4773,6 +6055,8 @@ function animate(now){
 }
 function runFrame(dt){
   G.time += dt;
+  // 手柄：每帧轮询，映射成和键盘同一套 keys / 动作，不另开一套移动逻辑
+  try{ pollGamepad(); }catch(_){}
 
   if(G.paused){
     renderer.render(scene, camera);
@@ -4780,12 +6064,10 @@ function runFrame(dt){
   }
 
   if(G.bannerT>0){ G.bannerT-=dt; if(G.bannerT<=0) hideBanner(); }
-  adRollT -= dt;
-  if(adRollT<=0){ adRollT = 2.2; rollAd(); }
-  // 广告文字缓慢流动（长带连续滚动，0.25 周期无缝回绕，无跳变）
+  // 广告文字缓慢流动（长带连续滚动，1/6 周期无缝回绕，无跳变）
   if(adMatGlobal && adMatGlobal.map && adMatGlobal.map.offset){
     adMatGlobal.map.offset.x += dt*0.02;
-    if(adMatGlobal.map.offset.x >= 0.25) adMatGlobal.map.offset.x = 0;
+    if(adMatGlobal.map.offset.x >= 1/6) adMatGlobal.map.offset.x = 0;
   }
   // 看台分区人浪 + 观众起立欢呼
   if(crowdFlash>0){
@@ -4827,15 +6109,15 @@ function runFrame(dt){
   // 控球率统计
   if(G.state==='play' && ball.owner) G.stats.possT[ball.owner.team]+=dt;
   // 跳过回放按钮显隐
-  const sk=document.getElementById('btn-skip-replay');
-  if(sk) sk.style.display = G.state==='replay'? 'block' : 'none';
+  const sk=uiEl('btn-skip-replay');
+  if(sk){ const nd = G.state==='replay'? 'block' : 'none'; if(sk.style.display!==nd) sk.style.display = nd; }
   if(G.state==='countdown' && G.stateT<=0) toPlay();
   else if(G.state==='throwin' && G.stateT<=0){ finishThrowIn(); }
   else if(G.state==='goal' && G.stateT<=0){
     G.lastKickoff = G.score[0]<G.score[1]? 0 : (G.score[1]<G.score[0]?1:G.userTeam);
     // 进球后进入慢动作回放；设置里关闭回放就直接开球
     if(G.replayFrames && G.replayFrames.length>8 && (typeof SET==='undefined' || SET.replay !== 0)){
-      G.state='replay'; G.stateT=2.2; G.replayIdx=0;
+      G.state='replay'; G.stateT=4.2; G.replayIdx=0;
       for(const arr of G.teams) if(arr) for(const p of arr) p.celebrateT=0;
       hideBanner();
     } else {
@@ -4845,12 +6127,12 @@ function runFrame(dt){
   else if(G.state==='replay' && G.stateT<=0){ kickoff(); }
   else if(G.state==='half' && G.stateT<=0){ G.lastKickoff=G.userTeam; kickoff(); }
 
-  // 进球回放：按时间进度连续插值，2.2 秒播完，比原先 5 秒更快
+  // 进球回放：4.2 秒完整播完最后约 3.7 秒（110 帧），带一点慢动作
   if(G.state==='replay' && G.replayFrames && G.replayFrames.length){
-    const total = 2.2;
+    const total = 4.2;
     const prog = Math.max(0, Math.min(1, 1 - G.stateT / total));
     const len = G.replayFrames.length;
-    const start = Math.max(0, len - 76);          // 只播最后约 5 秒，播到进球那一刻
+    const start = 0;                             // 缓冲只留 110 帧，整段播完
     const raw = start + prog * (len - 1 - start);
     applyReplayAt(G.replayFrames, raw);
   }
@@ -5600,7 +6882,7 @@ window.addEventListener('load', ()=>{
     var g = goals.filter(function(x){ return x.team === 0; }).length;
     var c = goals.filter(function(x){ return x.team === 1; }).length;
     if((g + c) === 0 && (G.score[0] + G.score[1]) > 0){ g = G.score[0]; c = G.score[1]; }
-    var pts = window.RANKGUARD ? RANKGUARD.scoreOf(g, c) : (Math.min(30, g) * 100 + Math.max(0, g-c) * 10);
+    var pts = window.RANKGUARD ? RANKGUARD.scoreOf(g, c) : (g * 100 + Math.max(0, g-c) * 10);
     var prev = localList().filter(function(x){ return x && x.id === pid && x.s === season(); })[0];
     var entry = {
       id: pid, n: nickname(), p: pts, g: g, c: c, s: season(), t: Date.now(),
@@ -5662,6 +6944,88 @@ window.addEventListener('load', ()=>{
       setTimeout(function(){ if(typeof openKeeper === 'function') openKeeper(); }, 350);
     }
   }catch(_){}
+})();
+
+// ================= 「安装到本机」PWA 弹窗 =================
+(function(){
+  var deferred = null;
+  var btn = document.getElementById('btn-install');
+  var standalone = false;
+  try{
+    standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+                 navigator.standalone === true;
+  }catch(_){}
+  function showInstallTip(){
+    var old = document.getElementById('install-tip'); if(old) old.remove();
+    var ua = navigator.userAgent || '';
+    var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var steps = isIOS ? [
+      '1. 用 Safari 打开本页（微信/QQ 内置浏览器不行）',
+      '2. 点底部中间的「分享」按钮',
+      '3. 在菜单里选「添加到主屏幕」',
+      '4. 桌面出现 zhuj杯 图标，点开就是全屏游戏'
+    ] : [
+      '1. 用 Chrome / Edge 打开本页（微信/QQ 内置浏览器不行）',
+      '2. 点地址栏右侧的「安装」图标；没有图标就点右上角 ⋮ →「安装应用 / 添加到主屏幕」',
+      '3. 弹窗里点「安装」，桌面 / 开始菜单会出现游戏图标',
+      '4. 以后双击图标即全屏运行，不用再开浏览器'
+    ];
+    var box = document.createElement('div');
+    box.id = 'install-tip';
+    box.style.cssText = 'position:fixed;inset:0;z-index:300;background:rgba(4,10,18,.78);display:flex;align-items:center;justify-content:center;padding:20px';
+    var card = document.createElement('div');
+    card.style.cssText = 'width:min(440px,94vw);background:linear-gradient(160deg,#0d2337,#081521);border:1px solid rgba(120,200,255,.35);border-radius:18px;padding:22px 22px 18px;color:#dff1ff;box-shadow:0 20px 60px rgba(0,0,0,.55)';
+    var h = document.createElement('div');
+    h.textContent = '📲 安装到本机';
+    h.style.cssText = 'font-size:22px;font-weight:900;color:#ffe7a0;letter-spacing:2px;margin-bottom:10px';
+    card.appendChild(h);
+    var p = document.createElement('div');
+    p.textContent = '装到桌面后是全屏运行，和原生 App 一样，没网也能玩（首次打开后已缓存）。';
+    p.style.cssText = 'font-size:13px;line-height:1.7;color:#9fc9ff;margin-bottom:12px';
+    card.appendChild(p);
+    steps.forEach(function(t){
+      var d = document.createElement('div');
+      d.textContent = t;
+      d.style.cssText = 'font-size:14px;line-height:1.75;color:#dff1ff;padding:7px 10px;margin-bottom:6px;background:rgba(120,200,255,.07);border-radius:10px';
+      card.appendChild(d);
+    });
+    var close = document.createElement('button');
+    close.textContent = '知道了';
+    close.style.cssText = 'width:100%;margin-top:12px;padding:11px;border-radius:12px;border:1px solid rgba(255,210,90,.5);background:rgba(255,210,90,.16);color:#ffe9a8;font-size:16px;font-weight:800;cursor:pointer';
+    close.onclick = function(){ box.remove(); };
+    card.appendChild(close);
+    box.appendChild(card);
+    box.addEventListener('click', function(e){ if(e.target === box) box.remove(); });
+    document.body.appendChild(box);
+  }
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault();
+    deferred = e;
+    if(btn) btn.hidden = false;
+  });
+  window.addEventListener('appinstalled', function(){
+    deferred = null;
+    if(btn) btn.hidden = true;
+  });
+  window.installGame = function(){
+    if(deferred && typeof deferred.prompt === 'function'){
+      try{
+        deferred.prompt();
+        var choice = deferred.userChoice;
+        deferred = null;
+        if(choice && choice.then){
+          choice.then(function(c){
+            if(c && c.outcome === 'accepted') sayComment('📲 已开始安装，桌面会出现游戏图标');
+          });
+        }
+        return;
+      }catch(_){}
+    }
+    showInstallTip();
+  };
+  window.showInstallTip = showInstallTip;
+  // 已经是“已安装”状态就不显示按钮；浏览器支持原生安装时会自动出现
+  if(btn && !standalone) btn.hidden = false;
 })();
 </script>
 <script>
