@@ -1,9 +1,10 @@
 /* 鱼虾足球游戏大战 PWA service worker
    静态资源优先缓存；页面导航网络优先，断网时回退到缓存。 */
-const CACHE_NAME = 'zhuj-cup-2026-v1.0.5-panels';
+const CACHE_NAME = 'zhuj-cup-2026-v1.0.6-theme3';
 const PRECACHE = [
   './',
   './index.html',
+  './experiment.html',
   './ranking.html',
   './keeper.html',
   './privacy.html',
@@ -16,6 +17,7 @@ const PRECACHE = [
   './favicon.ico',
   './js/three.min.js',
   './js/online.js',
+  './js/account.js',
   './js/rank-guard.js',
   './js/pwa.js',
   './fb/20_hd.jpg',

@@ -33,10 +33,11 @@
     r[0] = (b.length >> 8) & 255; r[1] = b.length & 255; r.set(b, 2);
     return r;
   }
-  function MiniMQTT(url, clientId){
+  function MiniMQTT(url, clientId, user, pass){
     this.url = url; this.clientId = clientId; this.ws = null;
     this.buf = new Uint8Array(0); this.onmsg = null; this.onclose = null;
     this.connected = false; this.pid = 1; this.pingTimer = null;
+    this.user = user || ''; this.pass = pass || '';
   }
   MiniMQTT.prototype.connect = function(timeoutMs){
     var self = this;
@@ -46,7 +47,16 @@
       self.ws = ws; ws.binaryType = 'arraybuffer';
       var timer = setTimeout(function(){ if(!settled){ settled = true; try{ws.close();}catch(_){}; reject(new Error('连接超时')); } }, timeoutMs || 10000);
       ws.onopen = function(){
-        ws.send(mkPacket(0x10, [new Uint8Array([0,4]), ENC.encode('MQTT'), new Uint8Array([4,2,0,0x3C]), strBytes(self.clientId)]));
+        var flags = 0x02;
+        var parts = [new Uint8Array([0,4]), ENC.encode('MQTT'), new Uint8Array([4,flags,0,0x3C]), strBytes(self.clientId)];
+        if(self.user){
+          flags |= 0x80;
+          if(self.pass) flags |= 0x40;
+          parts[2][1] = flags;
+          parts.push(strBytes(self.user));
+          if(self.pass) parts.push(strBytes(self.pass));
+        }
+        ws.send(mkPacket(0x10, parts));
       };
       ws.onerror = function(){};
       ws.onclose = function(){
@@ -129,6 +139,18 @@
   ];
   var BROKERS = (location.protocol === 'https:') ? BROKERS_HTTPS : BROKERS_HTTP;
   var NS = 'zhujcup2026/';
+  // 账号档案/好友聊天需要 retained（离线也能拿到最后一版），
+  // 单独用支持 retained 的 FreeMQTT；游戏联机仍然走上面的低延迟 broker。
+  var ACCOUNT_BROKERS = [
+    { url: 'ws://broker.freemqtt.com:8083/mqtt', user: 'freemqtt', pass: 'public', kind: 'retained' },
+    { url: 'wss://broker.freemqtt.com:8084/mqtt', user: 'freemqtt', pass: 'public', kind: 'retained' },
+    { url: 'ws://broker.emqx.io:8083/mqtt', kind: 'live' },
+    { url: 'wss://broker.emqx.io:8084/mqtt', kind: 'live' }
+  ].filter(function(x){
+    return location.protocol === 'https:' ? x.url.indexOf('wss://') === 0 : x.url.indexOf('wss://') !== 0;
+  });
+  // 账号/好友模块复用同一个公共 MQTT 实现，避免复制一套连接逻辑。
+  window.ZHUJ_MQTT = { MiniMQTT: MiniMQTT, BROKERS: BROKERS.slice(), ACCOUNT_BROKERS: ACCOUNT_BROKERS, NS: NS };
   var NET = window.NET = {
     role: null,            // null | 'host' | 'client' | 'client-wait'
     code: '', nick: '', oppNick: '',
@@ -138,6 +160,7 @@
     clientP2PTimer: null, lastRtcReqAt: 0, lastHostRtcReq: 0, rtcOfferSdp: '', directFail: false, iceQ: [],
     myTeam: 0, remoteTeam: 1, remoteIdx: 9, matchSize: 11,
     remote: null,
+    voice: { pc: null, local: null, remote: null, on: false, iceQ: [], offerSdp: '', connecting: false },
     inp: { x: 0, y: 0, sp: 0 },
     act: [],
     lastSend: 0, lastInpAt: 0, lastInpRecv: 0, lastRecv: 0,
@@ -259,6 +282,7 @@
       NET.directFail = false;
       NET.p2pReqCount = 0;
       clearTimeout(NET.clientP2PTimer);
+      voiceUpdateUI();
       if(typeof sayComment === 'function') sayComment('⚡ 直连已建立，低延迟模式');
     };
     ch.onclose = function(){
@@ -348,10 +372,10 @@
   function retryRtc(pc){
     if(NET.role !== 'host' || NET.pc !== pc) return;
     if(NET.p2pOk) return;
-    if((NET.p2pTries || 0) >= 3){
+    if((NET.p2pTries || 0) >= 4){
       if(!NET.directFail){
         NET.directFail = true;
-        setStatus('⚠ 直连失败：双方换网络或开热点后重试', false);
+        setStatus('⚠ 直连失败：双方换网络或开热点后点“重试直连”', false);
         signalDown({ t:'directFail' });
         if(typeof sayComment === 'function') sayComment('⚠ 直连失败，请双方换网络/开手机热点后重试');
       }
@@ -380,6 +404,12 @@
       var st = pc.iceConnectionState;
       if(st === 'connected' || st === 'completed'){ NET.iceOk = true; NET.p2pTries = 0; }
       else if(st === 'failed'){ NET.iceOk = false; NET.p2pOk = false; retryRtc(pc); }
+      else if(st === 'disconnected'){
+        // 先给 ICE 两秒自愈时间；仍然断着才重建，避免网络抖一下就拆房。
+        setTimeout(function(){
+          if(NET.role === 'host' && NET.pc === pc && !NET.p2pOk && pc.iceConnectionState === 'disconnected') retryRtc(pc);
+        }, 2200);
+      }
     };
     pc.onconnectionstatechange = function(){
       if(pc.connectionState === 'failed'){ NET.iceOk = false; NET.p2pOk = false; retryRtc(pc); }
@@ -412,6 +442,11 @@
       var st = pc.iceConnectionState;
       if(st === 'connected' || st === 'completed'){ NET.iceOk = true; }
       else if(st === 'failed'){ NET.iceOk = false; NET.p2pOk = false; requestDirectRestart(); }
+      else if(st === 'disconnected'){
+        setTimeout(function(){
+          if(NET.pc === pc && (NET.role === 'client' || NET.role === 'client-wait') && !NET.p2pOk && pc.iceConnectionState === 'disconnected') requestDirectRestart();
+        }, 2200);
+      }
     };
     pc.onconnectionstatechange = function(){
       if(pc.connectionState === 'failed'){ NET.iceOk = false; NET.p2pOk = false; requestDirectRestart(); }
@@ -442,6 +477,240 @@
         .catch(function(){});
     }catch(_){}
   }
+
+  /* ============================================================
+     实时语音（WebRTC 音频轨，和游戏数据分开一条 PeerConnection）
+     - 不经过 MQTT 传音频，只借它换 SDP/ICE；零服务器费用
+     - 房主发 offer，客机 answer；谁开麦谁加音轨
+     - 需要 HTTPS/localhost；file:// 下部分浏览器会拒绝麦克风
+     ============================================================ */
+  function voiceSupported(){
+    return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof RTCPeerConnection === 'function');
+  }
+  function voiceLocalActive(){
+    var v = NET.voice;
+    if(!v || !v.local) return false;
+    var ts = v.local.getAudioTracks ? v.local.getAudioTracks() : [];
+    for(var i=0;i<ts.length;i++){ if(ts[i].readyState === 'live') return true; }
+    return false;
+  }
+  function voiceUpdateUI(){
+    var v = NET.voice;
+    var on = !!(v && v.on);
+    var b = el('btn-voice'), p = el('panel-voice-btn');
+    if(b){
+      var show = !!(NET.role && NET.code && typeof G !== 'undefined' && G.state === 'play');
+      b.style.display = show ? 'block' : 'none';
+      b.textContent = on ? '🔇 语音开' : '🎙 语音';
+      b.classList.toggle('on', on);
+    }
+    if(p){
+      p.textContent = on ? '🔇 关闭语音' : '🎙 开启语音';
+      p.classList.toggle('on', on);
+    }
+  }
+  function voiceClosePc(stopLocal){
+    var v = NET.voice;
+    if(!v) return;
+    if(v.pc){
+      v.pc.onicecandidate = null;
+      v.pc.ontrack = null;
+      try{ v.pc.close(); }catch(_){}
+      v.pc = null;
+    }
+    v.iceQ = [];
+    v.offerSdp = '';
+    v.remote = null;
+    v.on = false;
+    v.connecting = false;
+    var a = el('voice-audio');
+    if(a){ try{ a.srcObject = null; }catch(_){} }
+    if(stopLocal && v.local){
+      try{ v.local.getTracks().forEach(function(t){ t.stop(); }); }catch(_){}
+      v.local = null;
+    }
+    voiceUpdateUI();
+  }
+  function voiceAttach(pc){
+    pc.ontrack = function(ev){
+      var a = el('voice-audio');
+      if(!a) return;
+      var stream = (ev.streams && ev.streams[0]) ? ev.streams[0] : new MediaStream([ev.track]);
+      try{ a.srcObject = stream; }catch(_){}
+      try{ a.play().catch(function(){}); }catch(_){}
+    };
+  }
+  function voiceWireIce(pc, up){
+    pc.onicecandidate = function(ev){
+      if(!ev.candidate || NET.voice.pc !== pc || !NET.code) return;
+      var c = rtcJSON(ev.candidate);
+      if(!c) return;
+      if(up) signalUp({ t:'voiceIce', c:c });
+      else signalDown({ t:'voiceIce', c:c });
+    };
+  }
+  function voiceAddIce(c){
+    var v = NET.voice;
+    if(!c || !v || !v.pc) return;
+    try{
+      if(!v.pc.remoteDescription) v.iceQ.push(c);
+      else v.pc.addIceCandidate(new RTCIceCandidate(c)).catch(function(){});
+    }catch(_){}
+  }
+  function voiceFlushIce(pc){
+    var v = NET.voice;
+    if(!v || !pc) return;
+    var q = v.iceQ || [];
+    v.iceQ = [];
+    for(var i=0;i<q.length;i++){
+      try{ pc.addIceCandidate(new RTCIceCandidate(q[i])).catch(function(){}); }catch(_){}
+    }
+  }
+  function voiceMic(){
+    var v = NET.voice;
+    if(voiceLocalActive()) return Promise.resolve(v.local);
+    if(!voiceSupported()){
+      return Promise.reject(new Error('当前浏览器不支持麦克风（需要 HTTPS/localhost）'));
+    }
+    return navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation:true, noiseSuppression:true, autoGainControl:true },
+      video: false
+    }).then(function(stream){
+      v.local = stream;
+      return stream;
+    });
+  }
+  function voiceHostStart(){
+    if(NET.role !== 'host' || !NET.code) return;
+    var v = NET.voice;
+    if(!voiceLocalActive()){
+      setStatus('先点“开启语音”授权麦克风', false);
+      return;
+    }
+    voiceClosePc(false);
+    var pc;
+    try{ pc = new RTCPeerConnection(ICE); }catch(_){ setStatus('语音连接创建失败', false); return; }
+    v.pc = pc; v.on = true; v.connecting = true;
+    voiceAttach(pc);
+    voiceWireIce(pc, false);
+    try{
+      pc.addTrack(v.local.getAudioTracks()[0], v.local);
+    }catch(_){
+      try{ pc.addTransceiver(v.local.getAudioTracks()[0], { direction:'sendrecv' }); }catch(__){}
+    }
+    pc.onconnectionstatechange = function(){
+      if(v.pc !== pc) return;
+      if(pc.connectionState === 'connected'){ v.connecting = false; setStatus('🎙 语音已接通（建议戴耳机）'); }
+      else if(pc.connectionState === 'failed'){
+        v.connecting = false;
+        setStatus('语音连接失败，可关掉再开一次', false);
+      }
+    };
+    pc.oniceconnectionstatechange = function(){
+      if(v.pc !== pc) return;
+      if(pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed'){
+        v.connecting = false; setStatus('🎙 语音已接通（建议戴耳机）');
+      }
+    };
+    pc.createOffer()
+      .then(function(o){ return pc.setLocalDescription(o); })
+      .then(function(){
+        if(v.pc !== pc || !pc.localDescription) return;
+        signalDown({ t:'voiceOffer', sdp:{ type:pc.localDescription.type, sdp:pc.localDescription.sdp } });
+        setStatus('🎙 已开麦，等待对方接通…');
+      }).catch(function(){ setStatus('语音握手失败', false); });
+    voiceUpdateUI();
+  }
+  function voiceClientAnswer(desc){
+    if(!desc || !desc.sdp) return;
+    if(NET.role !== 'client' && NET.role !== 'client-wait') return;
+    var v = NET.voice;
+    if(v.pc && v.offerSdp === desc.sdp) return;
+    voiceClosePc(false);
+    v.offerSdp = desc.sdp;
+    var pc;
+    try{ pc = new RTCPeerConnection(ICE); }catch(_){ return; }
+    v.pc = pc; v.on = true; v.connecting = true;
+    voiceAttach(pc);
+    voiceWireIce(pc, true);
+    if(voiceLocalActive()){
+      try{ pc.addTrack(v.local.getAudioTracks()[0], v.local); }catch(_){
+        try{ pc.addTransceiver(v.local.getAudioTracks()[0], { direction:'sendrecv' }); }catch(__){}
+      }
+    }else{
+      try{ pc.addTransceiver('audio', { direction:'recvonly' }); }catch(_){}
+    }
+    pc.onconnectionstatechange = function(){
+      if(v.pc !== pc) return;
+      if(pc.connectionState === 'connected'){ v.connecting = false; setStatus('🎙 语音已接通（建议戴耳机）'); }
+      else if(pc.connectionState === 'failed'){ v.connecting = false; setStatus('语音连接失败，可关掉再开一次', false); }
+    };
+    pc.setRemoteDescription(new RTCSessionDescription(desc))
+      .then(function(){ voiceFlushIce(pc); return pc.createAnswer(); })
+      .then(function(a){ return pc.setLocalDescription(a); })
+      .then(function(){
+        if(v.pc !== pc || !pc.localDescription) return;
+        signalUp({ t:'voiceAns', sdp:{ type:pc.localDescription.type, sdp:pc.localDescription.sdp } });
+        setStatus('🎙 语音已应答，等待接通…');
+      }).catch(function(){ setStatus('语音应答失败', false); });
+    voiceUpdateUI();
+  }
+  function voiceHostAnswer(desc){
+    if(!desc || !desc.sdp) return;
+    var v = NET.voice;
+    if(!v || !v.pc || v.pc.remoteDescription) return;
+    try{
+      v.pc.setRemoteDescription(new RTCSessionDescription(desc))
+        .then(function(){ voiceFlushIce(v.pc); setStatus('🎙 语音握手中…'); })
+        .catch(function(){ setStatus('语音应答处理失败', false); });
+    }catch(_){}
+  }
+  function voiceHostOnReq(){
+    if(NET.role !== 'host') return;
+    var now = performance.now();
+    if(now - (NET.voice.lastReqAt || 0) < 2500) return;
+    NET.voice.lastReqAt = now;
+    if(voiceLocalActive()){ voiceHostStart(); return; }
+    setStatus('对方想开语音；点“开启语音”后双方就能通话', false);
+    if(typeof sayComment === 'function') sayComment('🎙 对方想开语音，点右侧“语音”按钮');
+  }
+  function voiceRemoteBye(){
+    voiceClosePc(true);
+    setStatus('对方已关闭语音');
+  }
+  function voiceEnable(){
+    if(!NET.role || !NET.code){ setStatus('先进房间再开语音', false); return; }
+    if(!NET.p2pOk){ setStatus('等直连建立后再开语音', false); return; }
+    var v = NET.voice;
+    voiceMic().then(function(){
+      v.on = true; voiceUpdateUI();
+      if(NET.role === 'host') voiceHostStart();
+      else {
+        signalUp({ t:'voiceReq' });
+        setStatus('🎙 麦克风已开，等房主接通…');
+      }
+    }).catch(function(e){
+      var m = '无法开麦：' + ((e && e.message) || '浏览器拒绝麦克风') + '（需要 HTTPS/localhost）';
+      setStatus(m, false);
+      if(typeof sayComment === 'function') sayComment('🎙 ' + m);
+    });
+  }
+  function voiceStop(send){
+    if(send && NET.code){
+      if(NET.role === 'client') signalUp({ t:'voiceBye' });
+      else if(NET.role === 'host') signalDown({ t:'voiceBye' });
+    }
+    voiceClosePc(true);
+    if(send) setStatus('语音已关闭');
+  }
+  window.netToggleVoice = function(){
+    if(!NET.voice) return;
+    if(NET.voice.on) voiceStop(true);
+    else voiceEnable();
+  };
+  window.netVoiceStatus = function(){
+    return { on: !!(NET.voice && NET.voice.on), local: voiceLocalActive(), supported: voiceSupported() };
+  };
   // 联机数据只走直连；中继只做房间和信令，绝不承载输入/快照。
   function sendUp(str){ p2pSend('i' + str); }
   function sendUpJSON(obj){
@@ -627,6 +896,7 @@
     }catch(_){ setStatus('复制失败，请手动记下：' + c, false); }
   };
   window.netExitRoom = function(){
+    voiceClosePc(true);
     p2pKill();
     if(NET.keepT){ clearInterval(NET.keepT); NET.keepT = null; }
     if(NET.joinT){ clearInterval(NET.joinT); NET.joinT = null; }
@@ -646,6 +916,7 @@
     if(NET.remote){ NET.remote.remoteCtl = false; }
     NET.role = null; NET.mq = null; NET.mqs = []; NET.roomMq = null; NET.remote = null; NET.code = '';
     NET.snaps.length = 0; NET.matchStarted = false;
+    voiceUpdateUI();
     var rs = el('room-show'); if(rs) rs.classList.add('hidden');
     var nb = el('net-badge'); if(nb) nb.style.display = 'none';
     setStatus('已退出联机');
@@ -667,6 +938,9 @@
         else if(o.t === 'rst') clientOnReset();
         else if(o.t === 'rtc'){ if(NET.role === 'client' || NET.role === 'client-wait') rtcClientStart(o.sdp); }
         else if(o.t === 'rtcIce'){ rtcClientIce(o.c); }
+        else if(o.t === 'voiceOffer'){ voiceClientAnswer(o.sdp); }
+        else if(o.t === 'voiceIce'){ voiceAddIce(o.c); }
+        else if(o.t === 'voiceBye'){ voiceRemoteBye(); }
         else if(o.t === 'directFail'){
           NET.directFail = true;
           setStatus('⚠ 直连失败：双方换网络或开热点后重试', false);
@@ -686,6 +960,10 @@
         else if(m.t === 'skip'){ if(NET.role === 'host' && G.state === 'replay') G.stateT = 0.001; }
         else if(m.t === 'rtcAns'){ if(NET.role === 'host') rtcHostAnswer(m.sdp); }
         else if(m.t === 'rtcIce'){ rtcHostIce(m.c); }
+        else if(m.t === 'voiceReq'){ voiceHostOnReq(); }
+        else if(m.t === 'voiceAns'){ voiceHostAnswer(m.sdp); }
+        else if(m.t === 'voiceIce'){ voiceAddIce(m.c); }
+        else if(m.t === 'voiceBye'){ voiceRemoteBye(); }
         else if(m.t === 'rtcReq'){
           if(NET.role === 'host' && !NET.p2pOk && NET.remote && !NET.directFail){
             var now = performance.now();
@@ -742,6 +1020,7 @@
     G.matchMode = G.matchSize === 3 ? '3v3' : '11v11';
     G.levelMode = false;
     startGame();
+    voiceUpdateUI();
     if(NET.remote) NET.remote.remoteCtl = false;
     NET.remoteIdx = G.matchSize === 3 ? 2 : 9;
     NET.remote = G.teams[NET.remoteTeam][NET.remoteIdx];
@@ -987,6 +1266,7 @@
     startGame();
     closeOnline();
     showBadge();
+    voiceUpdateUI();
     if(typeof sayComment === 'function') sayComment('📡 已连上房主，正在建立直连…');
   }
   function clientOnReset(){
@@ -1227,6 +1507,7 @@
     ball.mesh.position.set(ball.pos.x, ball.pos.y, ball.pos.z);
   }
   function showEndPanel(){
+    if(NET.voice && NET.voice.on) voiceStop(true);
     var a = G.score[0], b = G.score[1];
     var t = el('end-title'), s = el('end-score'), m = el('end-msg'), lg = el('end-log');
     if(t) t.textContent = (a === b) ? ('平局 · ' + TOURNAMENT) : ('🏆 ' + (a > b ? '小鱼鱼' : '小虾虾') + ' 夺冠 · ' + TOURNAMENT);
@@ -1491,6 +1772,24 @@
       remote: NET.remote ? [NET.remote.team, NET.remote.idx, r1(NET.remote.pos.x), r1(NET.remote.pos.z)] : null
     };
   };
+  window.netDiagnose = function(){
+    var s = window.netSelfTest();
+    var txt = '信令 ' + s.signals + '/' + s.signalsTotal + ' · 直连 ' + (s.direct ? '已通' : '未通') +
+      ' · ICE ' + (s.ice ? '已通' : '未通') + ' · 重试 ' + (s.tries || 0);
+    if(s.direct) txt += s.rtt ? ' · 延迟 ' + Math.round(s.rtt) + 'ms' : ' · 延迟采样中';
+    else if(s.directFail) txt += ' · 建议双方换热点/关代理后点“重试直连”';
+    else if(!s.role) txt += ' · 先创建或加入房间';
+    setStatus(txt, false);
+    return s;
+  };
+  window.netRetryDirect = function(){
+    if(!NET.role){ setStatus('先创建或加入房间', false); return false; }
+    NET.directFail = false;
+    NET.p2pTries = 0;
+    if(NET.role === 'host'){ rtcHostStart(); setStatus('正在重新直连…'); }
+    else { requestDirectRestart(); setStatus('已请求房主重新直连…'); }
+    return true;
+  };
   // ---------------- 排位赛榜单（纯前端 · retained 公共主题） ----------------
   // 每人一条 retained 主题 zhujcup2026/rank/<赛季>/<玩家ID>，榜单页用 + 通配一次性收齐。
   // 不依赖自建后端；公共中继不可达时前端只看本机成绩。
@@ -1504,15 +1803,27 @@
   }catch(_){ rankPid = 'p' + Math.random().toString(36).slice(2,10); }
   // 榜单多路备份：任意一路连得上就能看榜、上榜，避免被单一中继限流卡死
   var RANK_BROKERS = [
-    'wss://broker.hivemq.com:8884/mqtt',
-    'wss://broker.emqx.io:8084/mqtt',
+    'wss://broker.freemqtt.com:8084/mqtt',
+    'ws://broker.freemqtt.com:8083/mqtt',
     'wss://broker-cn.emqx.io:8084/mqtt',
+    'ws://broker-cn.emqx.io:8083/mqtt',
+    'wss://broker.emqx.io:8084/mqtt',
+    'ws://broker.emqx.io:8083/mqtt',
+    'wss://broker.hivemq.com:8884/mqtt',
+    'ws://broker.hivemq.com:8000/mqtt',
     'wss://mqtt.eclipseprojects.io/mqtt',
     'wss://test.mosquitto.org:8081/mqtt',
-    'wss://broker.mqttdashboard.com:8000/mqtt',
-    'ws://broker.hivemq.com:8000/mqtt',
-    'ws://test.mosquitto.org:8080/mqtt'
-  ].filter(function(u){ return location.protocol !== 'https:' || u.indexOf('wss://') === 0; });
+    'ws://test.mosquitto.org:8080/mqtt',
+    'wss://broker.mqttdashboard.com:8000/mqtt'
+  ].filter(function(u){ return location.protocol === 'https:' ? u.indexOf('wss://') === 0 : true; });
+  var RANK_AUTH = {
+    'wss://broker.freemqtt.com:8084/mqtt': ['freemqtt', 'public'],
+    'ws://broker.freemqtt.com:8083/mqtt': ['freemqtt', 'public']
+  };
+  function rankMq(url, prefix){
+    var a = RANK_AUTH[url] || [];
+    return new MiniMQTT(url, prefix + Math.random().toString(36).slice(2, 8), a[0], a[1]);
+  }
 
   // 2027 新赛季：新成绩写入 2027；2026 老赛季仅按导入规则进入榜单。
   function seasonKey(){
@@ -1522,8 +1833,7 @@
   function rankParse(topic, payload){
     try {
       var o = JSON.parse(payload);
-      if(!o || !o.id || typeof o.p !== 'number' || !isFinite(o.p)) return null;
-      o.p = Math.max(0, Math.min(99999, Math.round(o.p)));
+      if(!o || !o.id || typeof o.p !== 'number' || !isFinite(o.p)) return null;      o.p = Math.max(0, Math.min(99999, Math.round(o.p)));
       o.g = Math.max(0, Math.min(99, +o.g || 0));
       o.c = Math.max(0, Math.min(99, +o.c || 0));
       o.n = String(o.n || '匿名').slice(0, 10);
@@ -1543,10 +1853,24 @@
       return o;
     } catch(_){ return null; }
   }
+  function rankSnapshot(payload){
+    try {
+      var o = JSON.parse(payload);
+      if(!o || !Array.isArray(o.e)) return null;
+      var list = [];
+      for(var i=0; i<o.e.length && list.length<160; i++){
+        var one = o.e[i];
+        if(!one || typeof one !== 'object') continue;
+        list.push(one);
+      }
+      return list.length ? { season:String(o.s || ''), entries:list } : null;
+    } catch(_){ return null; }
+  }
 
   window.RANK = {
     id: rankPid,
     season: seasonKey,
+    brokerCount: function(){ return RANK_BROKERS.length; },
     submit: function(entry){
       // 所有上传必须先过签名层；调用方漏签时这里补签，不能把裸 JSON 发上公共榜。
       if(window.RANKGUARD && !(entry && entry.v === 2 && entry.sig)){
@@ -1562,58 +1886,98 @@
         var topic = (window.RANKGUARD && entry.v === 2 && entry.sig)
           ? (RANK_LEGACY_NS + season + '/' + entry.id)
           : (RANK_NS + season + '/' + entry.id);
-        var done = false;
-        var finish = function(ok){ if(done) return; done = true; resolve(ok); };
+        var total = RANK_BROKERS.length, settled = 0, anyOk = false, done = false;
+        var finish = function(ok){ if(done) return; done = true; clearTimeout(globalTimer); resolve(ok); };
+        var doneOne = function(ok){
+          if(done) return;
+          settled++;
+          if(ok) anyOk = true;
+          if(settled >= total) finish(anyOk);
+        };
+        var globalTimer = setTimeout(function(){ finish(anyOk); }, 9500);
         RANK_BROKERS.forEach(function(url){
-          var mq = new MiniMQTT(url, 'zhujr_' + Math.random().toString(36).slice(2, 8));
-          mq.connect(5000).then(function(){
-            var decided = false, seen = null;
-            var decide = function(){
-              if(decided) return; decided = true;
-              // 同一玩家已有更高分 → 不拿这次的低分去覆盖，最高分留在榜上
-              var keep = seen && (seen.p > entry.p || (seen.p === entry.p && seen.g >= (+entry.g||0)));
-              if(!keep){
-                try{ mq.publish(topic, JSON.stringify(entry), true); }catch(_){}
-                // retained 主题在部分公共中继上偶发丢包，稍后再补一次，题目/内容相同不会产生重复成绩
-                setTimeout(function(){ try{ mq.publish(topic, JSON.stringify(entry), true); }catch(_){} }, 300);
+          var attempt = 0;
+          var tryConnect = function(){
+            var mq = rankMq(url, 'zhujr_');
+            mq.connect(3800).then(function(){
+              var decided = false, seen = null;
+              var decide = function(){
+                if(decided) return; decided = true;
+                // 同一玩家已有更高分 → 不拿这次的低分去覆盖，最高分留在榜上
+                var keep = seen && (seen.p > entry.p || (seen.p === entry.p && seen.g >= (+entry.g||0)));
+                var ok = true;
+                if(!keep){
+                  try{ mq.publish(topic, JSON.stringify(entry), true); }
+                  catch(_){ ok = false; }
+                  // retained 主题在部分公共中继上偶发丢包，稍后再补一次，内容相同不会产生重复成绩
+                  setTimeout(function(){ try{ mq.publish(topic, JSON.stringify(entry), true); }catch(_){} }, 280);
+                }
+                setTimeout(function(){ try{ mq.close(); }catch(_){}; doneOne(ok); }, 900);
+              };
+              mq.onmsg = function(t, payload){
+                if(t !== topic) return;
+                var o = rankParse(t, payload);
+                if(o && o.id === entry.id && (!seen || o.p > seen.p)) seen = o;
+                decide();
+              };
+              try{ mq.subscribe(topic); }catch(_){}
+              setTimeout(decide, 1000);
+            }).catch(function(){
+              try{ mq.close(); }catch(_){}
+              // 单路失败再试两次，避免一次握手超时就让某个中继永远缺成绩
+              if(attempt < 2){
+                attempt++;
+                setTimeout(tryConnect, 550 + attempt * 650);
+              } else {
+                doneOne(false);
               }
-              setTimeout(function(){ try{ mq.close(); }catch(_){} }, 900);
-              finish(true);
-            };
-            mq.onmsg = function(t, payload){
-              if(t !== topic) return;
-              var o = rankParse(t, payload);
-              if(o && o.id === entry.id && (!seen || o.p > seen.p)) seen = o;
-              decide();
-            };
-            try{ mq.subscribe(topic); }catch(_){}
-            setTimeout(decide, 1200);
-          }).catch(function(){ try{ mq.close(); }catch(_){} });
+            });
+          };
+          tryConnect();
         });
-        setTimeout(function(){ finish(false); }, 7500);
       });
     },
     fetch: function(season, cb){
       season = season || seasonKey();
+      window.RANK.lastConnected = 0;
+      window.RANK.lastTotal = RANK_BROKERS.length;
       var got = {}, imports = {}, mqs = [], started = false, closed = false;
+      var snapMax = 0;
       var finish = function(none){
         if(closed) return; closed = true;
         // 2027 新赛季：2026 老赛季中「进球数 < 30」的最高分导入。
         // 已有 2027 成绩的玩家不覆盖（Smf 的 30-0 保持不变）。
         if(season === '2027'){
           Object.keys(imports).forEach(function(id){
-            if(!got[id]){
-              var x = imports[id];
-              got[id] = { id:x.id, n:x.n, p:x.p, g:x.g, c:x.c, s:'2027', t:x.t, imp:1 };
-            }
+            var x = imports[id], cur = got[id];
+            // 只导入最高成绩：2026 最高分低于现有 2027 时，保留原来的 2027 成绩。
+            if(cur && (x.p < cur.p || (x.p === cur.p && (+x.g||0) <= (+cur.g||0)))) return;
+            got[id] = { id:x.id, n:x.n, p:x.p, g:x.g, c:x.c, s:'2027', t:x.t, imp:1 };
           });
         }
-        mqs.forEach(function(m){ try{ m.close(); }catch(_){} });
+        // 刷新时把汇总到的 2027 签名成绩回写到每个已连接中继，
+        // 这样任何一个中继的 retained 主题都会逐渐补齐同一份榜单。
+        var mirror = Object.keys(got).map(function(k){ return got[k]; }).filter(function(e){
+          return e && e.s === season && e.v === 2 && e.sig && !e.imp;
+        }).slice(0, 120);
+        // 用一条「整榜快照」回写，而不是逐人刷 100 多条，避免公共中继限流。
+        // 只有本地汇总数不少于已见过的快照时才回写，防止只连上一两个中继的客户端用残缺榜覆盖完整榜。
+        if(mirror.length && mirror.length >= snapMax){
+          var snap = { v:1, s:season, t:Date.now(), e:mirror };
+          var body = JSON.stringify(snap);
+          mqs.forEach(function(m){
+            try{ m.publish(RANK_NS + season + '/__snap', body, true); }catch(_){}
+          });
+        }
+        var closeLater = function(){
+          mqs.forEach(function(m){ try{ m.close(); }catch(_){} });
+        };
+        if(mirror.length) setTimeout(closeLater, 700); else closeLater();
         cb(none ? null : Object.keys(got).map(function(k){ return got[k]; }));
       };
       var startWindow = function(){
         if(started) return; started = true;
-        setTimeout(function(){ finish(false); }, 5200);
+        setTimeout(function(){ finish(false); }, 8500);
       };
       var acceptCurrent = function(o){
         if(!o) return;
@@ -1627,31 +1991,44 @@
         }
         if(o.s === season && (!got[o.id] || o.p > got[o.id].p)) got[o.id] = o;
       };
-      RANK_BROKERS.forEach(function(url){
-        var mq = new MiniMQTT(url, 'zhujr_' + Math.random().toString(36).slice(2, 8));
+      var acceptEntry = function(o){
+        if(!o) return;
+        if(o.s === season){
+          acceptCurrent(o);
+        }
+        // 2026 → 2027：每名玩家只取分数最高的一条；2026 老赛季仍限制进球数 >30 不导入
+        else if(season === '2027' && o.s === '2026'){
+          if(o.g > 30) return;
+          var takeImport = function(){
+            var old = imports[o.id];
+            if(!old || o.p > old.p || (o.p === old.p && (+o.g||0) > (+old.g||0))) imports[o.id] = o;
+          };
+          // 带签名的 2026 成绩必须先验签；改包/伪造的签名成绩不导入 2027
+          if(o.v === 2 && o.sig && window.RANKGUARD){
+            window.RANKGUARD.accept(o).then(function(r){ if(r) takeImport(); });
+          } else {
+            takeImport();
+          }
+        }
+      };
+      var connectRankBroker = function(url, attempt){
+        var mq = rankMq(url, 'zhujr_');
         mq.connect(5000).then(function(){
           if(closed){ try{ mq.close(); }catch(_){} return; }
           mqs.push(mq);
+          window.RANK.lastConnected = mqs.length;
+          window.RANK.lastTotal = RANK_BROKERS.length;
           mq.onmsg = function(topic, payload){
-            var o = rankParse(topic, payload);
-            if(!o) return;
-            if(o.s === season){
-              acceptCurrent(o);
+            // 整榜快照：一次收齐所有中继的成绩，避免逐个主题漏包
+            var snap = rankSnapshot(payload);
+            if(snap){
+              snapMax = Math.max(snapMax, snap.entries.length);
+              snap.entries.forEach(function(one){
+                acceptEntry(rankParse(topic, JSON.stringify(one)));
+              });
+              return;
             }
-            // 2026 → 2027：每名玩家只取分数最高的一条；2026 老赛季仍限制进球数 >30 不导入
-            else if(season === '2027' && o.s === '2026'){
-              if(o.g > 30) return;
-              var takeImport = function(){
-                var old = imports[o.id];
-                if(!old || o.p > old.p || (o.p === old.p && (+o.g||0) > (+old.g||0))) imports[o.id] = o;
-              };
-              // 带签名的 2026 成绩必须先验签；改包/伪造的签名成绩不导入 2027
-              if(o.v === 2 && o.sig && window.RANKGUARD){
-                window.RANKGUARD.accept(o).then(function(r){ if(r) takeImport(); });
-              } else {
-                takeImport();
-              }
-            }
+            acceptEntry(rankParse(topic, payload));
           };
           mq.subscribe(RANK_NS + season + '/+');
           mq.subscribe(RANK_LEGACY_NS + season + '/+');
@@ -1660,9 +2037,16 @@
             mq.subscribe(RANK_LEGACY_NS + '2026/+');
           }
           startWindow();
-        }).catch(function(){ try{ mq.close(); }catch(_){} });
-      });
-      setTimeout(function(){ if(!started) finish(true); }, 7500);
+        }).catch(function(){
+          try{ mq.close(); }catch(_){}
+          // 公共中继偶发握手失败：同一路再试两次，别因为一次超时就少一路成绩
+          if(!closed && attempt < 2){
+            setTimeout(function(){ connectRankBroker(url, attempt + 1); }, 650 + attempt * 750);
+          }
+        });
+      };
+      RANK_BROKERS.forEach(function(url){ connectRankBroker(url, 0); });
+      setTimeout(function(){ if(!started) finish(true); }, 12000);
     }
   };
 
@@ -1701,34 +2085,53 @@
         var season = entry.s || seasonKey();
         var diff = entry.d || 'hard';
         var topic = KEEPER_NS + season + '/' + diff + '/' + entry.id;
-        var done = false;
-        var finish = function(ok){ if(done) return; done = true; resolve(ok); };
+        var total = RANK_BROKERS.length, settled = 0, anyOk = false, done = false;
+        var finish = function(ok){ if(done) return; done = true; clearTimeout(globalTimer); resolve(ok); };
+        var doneOne = function(ok){
+          if(done) return;
+          settled++;
+          if(ok) anyOk = true;
+          if(settled >= total) finish(anyOk);
+        };
+        var globalTimer = setTimeout(function(){ finish(anyOk); }, 9500);
         RANK_BROKERS.forEach(function(url){
-          var mq = new MiniMQTT(url, 'zhujk_' + Math.random().toString(36).slice(2, 8));
-          mq.connect(5000).then(function(){
-            var decided = false, seen = null;
-            var decide = function(){
-              if(decided) return; decided = true;
-              // 同一玩家已有更高分 → 不拿这次的低分去覆盖，最高分留在榜上
-              var keep = seen && (seen.p > entry.p || (seen.p === entry.p && seen.sv >= (+entry.sv||0)));
-              if(!keep){
-                try{ mq.publish(topic, JSON.stringify(entry), true); }catch(_){}
-                setTimeout(function(){ try{ mq.publish(topic, JSON.stringify(entry), true); }catch(_){} }, 300);
+          var attempt = 0;
+          var tryConnect = function(){
+            var mq = rankMq(url, 'zhujk_');
+            mq.connect(3800).then(function(){
+              var decided = false, seen = null;
+              var decide = function(){
+                if(decided) return; decided = true;
+                // 同一玩家已有更高分 → 不拿这次的低分去覆盖，最高分留在榜上
+                var keep = seen && (seen.p > entry.p || (seen.p === entry.p && seen.sv >= (+entry.sv||0)));
+                var ok = true;
+                if(!keep){
+                  try{ mq.publish(topic, JSON.stringify(entry), true); }
+                  catch(_){ ok = false; }
+                  setTimeout(function(){ try{ mq.publish(topic, JSON.stringify(entry), true); }catch(_){} }, 280);
+                }
+                setTimeout(function(){ try{ mq.close(); }catch(_){}; doneOne(ok); }, 900);
+              };
+              mq.onmsg = function(t, payload){
+                if(t !== topic) return;
+                var o = keeperParse(t, payload);
+                if(o && o.id === entry.id && (!seen || o.p > seen.p)) seen = o;
+                decide();
+              };
+              try{ mq.subscribe(topic); }catch(_){}
+              setTimeout(decide, 1000);
+            }).catch(function(){
+              try{ mq.close(); }catch(_){}
+              if(attempt < 2){
+                attempt++;
+                setTimeout(tryConnect, 550 + attempt * 650);
+              } else {
+                doneOne(false);
               }
-              setTimeout(function(){ try{ mq.close(); }catch(_){} }, 900);
-              finish(true);
-            };
-            mq.onmsg = function(t, payload){
-              if(t !== topic) return;
-              var o = keeperParse(t, payload);
-              if(o && o.id === entry.id && (!seen || o.p > seen.p)) seen = o;
-              decide();
-            };
-            try{ mq.subscribe(topic); }catch(_){}
-            setTimeout(decide, 1200);
-          }).catch(function(){ try{ mq.close(); }catch(_){} });
+            });
+          };
+          tryConnect();
         });
-        setTimeout(function(){ finish(false); }, 7500);
       });
     },
     fetch: function(season, difficulty, cb){
@@ -1742,13 +2145,15 @@
       };
       var startWindow = function(){
         if(started) return; started = true;
-        setTimeout(function(){ finish(false); }, 3200);
+        setTimeout(function(){ finish(false); }, 5500);
       };
       RANK_BROKERS.forEach(function(url){
-        var mq = new MiniMQTT(url, 'zhujk_' + Math.random().toString(36).slice(2, 8));
+        var mq = rankMq(url, 'zhujk_');
         mq.connect(5000).then(function(){
           if(closed){ try{ mq.close(); }catch(_){} return; }
           mqs.push(mq);
+          window.RANK.lastConnected = mqs.length;
+          window.RANK.lastTotal = RANK_BROKERS.length;
           mq.onmsg = function(topic, payload){
             var o = keeperParse(topic, payload);
             if(!o || o.s !== season || o.d !== difficulty) return;

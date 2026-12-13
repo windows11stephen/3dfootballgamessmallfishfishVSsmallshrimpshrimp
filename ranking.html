@@ -53,6 +53,33 @@
   .empty{padding:30px 18px;color:var(--dim);text-align:center;line-height:1.8}
   .foot{color:#5d708e;font-size:11px;margin-top:18px;line-height:1.8;text-align:center}
   a{color:#9fc9ff;text-decoration:none}
+  /* 实验版外观：与主游戏共用 zhuj_theme_v1；默认旧版 */
+  body.theme-exp{
+    --bg:#040a12; --panel:rgba(11,27,43,.94); --line:rgba(110,220,255,.18);
+    --text:#e9fbff; --dim:#8eb4c6; --gold:#ffd66b; --green:#4ff0a8; --red:#ff7b72;
+    background:
+      radial-gradient(1000px 620px at 10% -8%, rgba(40,170,210,.25), transparent 66%),
+      radial-gradient(800px 500px at 96% 4%, rgba(255,180,70,.13), transparent 68%),
+      linear-gradient(160deg,#07131f,#04080e 62%,#0c0710);
+  }
+  body.theme-exp h1{
+    background:linear-gradient(100deg,#f7feff,#7ee8ff 42%,#ffd66b 88%);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 6px 24px rgba(80,210,255,.18));
+  }
+  body.theme-exp .season-badge{border-color:rgba(120,230,255,.36);color:#bdefff;background:rgba(70,200,255,.08)}
+  body.theme-exp .card,body.theme-exp .panel{
+    background:linear-gradient(165deg,rgba(15,34,53,.9),rgba(4,10,18,.96)) padding-box,
+      linear-gradient(145deg,rgba(120,230,255,.42),rgba(255,214,108,.16) 48%,rgba(120,230,255,.12)) border-box;
+    border:1px solid transparent;box-shadow:0 22px 60px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  body.theme-exp .card:before{background:linear-gradient(90deg,transparent,#7ee8ff,transparent)}
+  body.theme-exp button{border-color:rgba(120,220,255,.32);background:rgba(70,180,230,.10)}
+  body.theme-exp button:hover{background:rgba(70,200,255,.18)}
+  body.theme-exp button.primary{border-color:rgba(255,214,108,.55);background:linear-gradient(135deg,rgba(255,214,108,.22),rgba(255,130,70,.12));color:#ffe6a5}
+  body.theme-exp select,body.theme-exp input{background:#0a1a2a;border-color:rgba(120,220,255,.22)}
+  body.theme-exp .table th{background:rgba(80,200,255,.035)}
+  body.theme-exp .table .score{color:#ffd66b}
   @media(max-width:720px){
     .wrap{padding:18px 12px 40px}
     h1{font-size:22px}
@@ -64,6 +91,11 @@
 </style>
 </head>
 <body>
+<script>
+(function(){
+  try{ if(localStorage.getItem('zhuj_theme_v1')==='exp') document.body.classList.add('theme-exp'); }catch(_){}
+})();
+</script>
 <div class="wrap">
   <div class="top">
     <h1>🏅 鱼虾足球游戏大战 · 排位赛总榜</h1>
@@ -78,6 +110,10 @@
       <option value="all">全部赛季</option>
     </select>
     <input id="q" placeholder="搜索昵称…" style="width:170px">
+    <button id="exportBtn" title="导出成绩文件，断网时也能拷到别的设备合并">⬇ 导出成绩</button>
+    <button id="importBtn" title="导入另一台设备导出的成绩文件，只合并更高分">⬆ 导入成绩</button>
+    <button id="themeBtn" title="切换旧版 / 实验版外观">🎨 实验外观</button>
+    <input type="file" id="importFile" accept=".json,application/json" style="display:none">
     <a href="index.html" style="margin-left:auto; font-size:12px">← 返回游戏</a>
   </div>
   <div class="status" id="status">正在连接公共中继…</div>
@@ -111,19 +147,34 @@
   var NS = 'zhujcup2026/rank/';
   var LEGACY_NS = 'zhujcup2026/r2/';
   var BROKERS = [
-    'wss://broker.hivemq.com:8884/mqtt',
-    'wss://broker.emqx.io:8084/mqtt',
+    'wss://broker.freemqtt.com:8084/mqtt',
+    'ws://broker.freemqtt.com:8083/mqtt',
     'wss://broker-cn.emqx.io:8084/mqtt',
+    'ws://broker-cn.emqx.io:8083/mqtt',
+    'wss://broker.emqx.io:8084/mqtt',
+    'ws://broker.emqx.io:8083/mqtt',
+    'wss://broker.hivemq.com:8884/mqtt',
+    'ws://broker.hivemq.com:8000/mqtt',
     'wss://mqtt.eclipseprojects.io/mqtt',
     'wss://test.mosquitto.org:8081/mqtt',
+    'ws://test.mosquitto.org:8080/mqtt',
     'wss://broker.mqttdashboard.com:8000/mqtt'
-  ];
+  ].filter(function(u){ return location.protocol === 'https:' ? u.indexOf('wss://') === 0 : true; });
+  var BROKER_AUTH = {
+    'wss://broker.freemqtt.com:8084/mqtt': ['freemqtt', 'public'],
+    'ws://broker.freemqtt.com:8083/mqtt': ['freemqtt', 'public']
+  };
+  function brokerMq(url, prefix){
+    var a = BROKER_AUTH[url] || [];
+    return new MiniMQTT(url, prefix + Math.random().toString(36).slice(2, 9), a[0], a[1]);
+  }
   var currentSeason = '2027';
   var seasonMode = '2027';
   var entries = {};
   var imports = {};
   var clients = [];
   var refreshing = false;
+  var snapMax = 0;
   var finishTimer = 0;
   var lastRefreshAt = 0;
   var lastBrokerCount = 0;
@@ -152,9 +203,10 @@
     var off=1+l.length; for(var k=0;k<body.length;k++){ all.set(body[k],off); off+=body[k].length; }
     return all;
   }
-  function MiniMQTT(url, clientId){
+  function MiniMQTT(url, clientId, user, pass){
     this.url=url; this.clientId=clientId; this.ws=null; this.buf=new Uint8Array(0);
     this.connected=false; this.onmsg=null; this.pid=1;
+    this.user=user||''; this.pass=pass||'';
   }
   MiniMQTT.prototype.connect=function(timeoutMs){
     var self=this;
@@ -164,8 +216,16 @@
       self.ws=ws; ws.binaryType='arraybuffer';
       var timer=setTimeout(function(){ if(!settled){ settled=true; try{ws.close();}catch(_){}; reject(new Error('连接超时')); } },timeoutMs||8000);
       ws.onopen=function(){
-        var id=strBytes(self.clientId);
-        ws.send(mkPacket(0x10,[new Uint8Array([0,4]),ENC.encode('MQTT'),new Uint8Array([4,2,0,0x3C]),id]));
+        var id=strBytes(self.clientId), flags=0x02;
+        var parts=[new Uint8Array([0,4]),ENC.encode('MQTT'),new Uint8Array([4,flags,0,0x3C]),id];
+        if(self.user){
+          flags|=0x80;
+          if(self.pass) flags|=0x40;
+          parts[2][1]=flags;
+          parts.push(strBytes(self.user));
+          if(self.pass) parts.push(strBytes(self.pass));
+        }
+        ws.send(mkPacket(0x10,parts));
       };
       ws.onerror=function(){};
       ws.onclose=function(){ clearTimeout(timer); self.connected=false; if(!settled){ settled=true; reject(new Error('WebSocket 已关闭')); } };
@@ -210,6 +270,13 @@
     var pid=(this.pid++ & 0xFFFF)||1;
     try{ this.ws.send(mkPacket(0x82,[new Uint8Array([(pid>>8)&255,pid&255]),strBytes(topic)[0],strBytes(topic)[1],new Uint8Array([0])])); }catch(_){}
   };
+  MiniMQTT.prototype.publish=function(topic,payload,retain){
+    try{
+      var t=strBytes(topic), p=ENC.encode(String(payload));
+      this.ws.send(mkPacket(retain?0x31:0x30,[t[0],t[1],p]));
+      return true;
+    }catch(_){ return false; }
+  };
   MiniMQTT.prototype.close=function(){ try{ this.ws.close(); }catch(_){} };
 
   // ---------- 榜单 ----------
@@ -231,9 +298,19 @@
       return o;
     }catch(_){ return null; }
   }
+  function parseSnapshot(payload){
+    try{
+      var o=JSON.parse(payload);
+      if(!o || !Array.isArray(o.e)) return null;
+      var arr=[];
+      for(var i=0;i<o.e.length && arr.length<160;i++){
+        if(o.e[i] && typeof o.e[i]==='object') arr.push(o.e[i]);
+      }
+      return arr.length?arr:null;
+    }catch(_){ return null; }
+  }
   function addEntry(o){
-    if(!o) return;
-    // 老版本成绩没有时间戳，无法核对场次，直接排除。
+    if(!o) return;    // 老版本成绩没有时间戳，无法核对场次，直接排除。
     if(!(+o.t)) return;
     // 本机缓存/导入成绩也不信任旧 p，按统一公式重算（进球不设上限）。
     o.g=Math.max(0,Math.min(99,+o.g||0)); o.c=Math.max(0,Math.min(99,+o.c||0));
@@ -258,8 +335,10 @@
   function applyImports(){
     if(seasonMode!=='2027') return;
     Object.keys(imports).forEach(function(id){
-      if(entries[id]) return;
       var x=imports[id];
+      var cur=entries[id];
+      // 只导入最高成绩：2026 最高分比现有 2027 低时保留原来的 2027 成绩。
+      if(cur && (x.p < cur.p || (x.p === cur.p && (+x.g||0) <= (+cur.g||0)))) return;
       entries[id]={id:x.id,n:x.n,p:x.p,g:x.g,c:x.c,s:currentSeason,t:x.t,imp:1};
     });
   }
@@ -337,45 +416,150 @@
     html+='</tbody></table></div>';
     box.innerHTML=html;
   }
-  function status(t,tone){ var e=$('status'); if(e){ e.textContent=t; e.style.color=tone==='bad'?'#ff9d9d':tone==='ok'?'#9fe6ff':'#8ea4c3'; } }
+  function status(t,tone){ var e=$('status'); if(e){ e.textContent=t; e.style.color=tone==='bad'?'#ff9d9d':tone==='warn'?'#ffd24a':tone==='ok'?'#9fe6ff':'#8ea4c3'; } }
   function closeAll(){ clients.forEach(function(m){ try{m.close();}catch(_){} }); clients=[]; }
+
+  // ---------- 断网兜底：成绩文件导出/导入（不依赖任何服务器） ----------
+  function rawScores(){
+    var by={};
+    function put(o){
+      if(!o || !o.id || !isFinite(+o.p) || !(+o.t)) return;
+      var k=String(o.id)+'|'+seasonOf(o);
+      var old=by[k];
+      if(!old || (+o.p) > (+old.p) || ((+o.p)===(+old.p) && (+o.g||0) > (+old.g||0))) by[k]=o;
+    }
+    Object.keys(entries).forEach(function(k){ put(entries[k]); });
+    Object.keys(imports).forEach(function(k){ put(imports[k]); });
+    return Object.keys(by).map(function(k){ return by[k]; });
+  }
+  function saveLocalScores(list){
+    var cur=[];
+    try{ var a=JSON.parse(localStorage.getItem('zhuj_rank_local_v1')||'[]'); if(Array.isArray(a)) cur=a; }catch(_){}
+    var by={};
+    cur.concat(list||[]).forEach(function(o){
+      if(!o || !o.id || !(+o.t)) return;
+      var k=String(o.id)+'|'+seasonOf(o), old=by[k];
+      if(!old || (+o.p)>(+old.p) || ((+o.p)===(+old.p) && (+o.g||0)>(+old.g||0))) by[k]=o;
+    });
+    var arr=Object.keys(by).map(function(k){return by[k];}).slice(-300);
+    try{ localStorage.setItem('zhuj_rank_local_v1', JSON.stringify(arr)); }catch(_){}
+  }
+  function exportScores(){
+    var list=rawScores();
+    if(!list.length){ status('本机没有可导出的成绩，先打一场排位','warn'); return; }
+    var data={v:1,app:'鱼虾足球大战',season:seasonMode,exportedAt:Date.now(),entries:list};
+    var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='鱼虾排位_'+seasonMode+'_'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); },1500);
+    status('已导出 '+list.length+' 条成绩 · 换设备后用「⬆ 导入成绩」合并','ok');
+  }
+  function importScores(file){
+    if(!file) return;
+    var fr=new FileReader();
+    fr.onload=function(){
+      var data=null;
+      try{ data=JSON.parse(String(fr.result||'')); }catch(_){}
+      var list=data && Array.isArray(data.entries) ? data.entries : (Array.isArray(data)?data:null);
+      if(!list){ status('导入失败：不是鱼虾排位成绩文件','bad'); return; }
+      var added=0;
+      list.slice(0,500).forEach(function(o){
+        if(!o || !o.id || !isFinite(+o.p) || !(+o.t)) return;
+        added++; addEntry(o);
+      });
+      saveLocalScores(rawScores());
+      applyImports(); render();
+      status('已导入 '+added+' 条 · 只保留每人更高分 · 当前 '+merge().length+' 人上榜','ok');
+    };
+    fr.onerror=function(){ status('读取文件失败','bad'); };
+    fr.readAsText(file,'application/json');
+  }
+  // 刷新时把本机汇总到的全部 2027 签名成绩回写成一条「整榜快照」，
+  // 每个中继只需收一条 retained，就能拥有同一份完整榜单（客户端互相同步，无需后端）。
+  function mirrorScores(){
+    if(seasonMode!=='2027') return 0;
+    var list=Object.keys(entries).map(function(k){return entries[k];}).filter(function(e){
+      return e && e.s==='2027' && e.v===2 && e.sig && !e.imp;
+    }).slice(0,120);
+    if(!list.length || !clients.length) return 0;
+    // 如果已经收到过更完整的整榜快照，绝不用本机较少的条目把它覆盖掉。
+    if(list.length < snapMax) return 0;
+    var body=JSON.stringify({v:1,s:'2027',t:Date.now(),e:list});
+    clients.forEach(function(mq){
+      try{ mq.publish(NS+'2027/__snap', body, true); }catch(_){}
+    });
+    return list.length;
+  }
 
   function refresh(){
     if(refreshing) return;
-    refreshing=true; entries={}; imports={}; closeAll(); readLocal();
+    refreshing=true; entries={}; imports={}; snapMax=0; closeAll(); readLocal(); render();
     // 主题格式：zhujcup2026/rank/<赛季>/<玩家ID>
     // 2027 视图同时订阅 2026，用于按「进球数 < 30 的最高分」导入。
     var filter = NS + (seasonMode==='all' ? '+/+' : (seasonMode + '/+'));
     var got=0;
-    status('正在连接公共中继…');
+    status('正在连接 '+BROKERS.length+' 个公共中继…');
     function finish(){
       if(!refreshing) return;
       refreshing=false; clearTimeout(finishTimer); finishTimer=0;
-      applyImports();
-      render();
+      applyImports(); render();
+      var mirrored=mirrorScores();
       var n=merge().length;
-      if(got>0) status('已连接 '+got+' 个中继 · 共 '+n+' 人上榜'+(seasonMode==='2027'?' · 含 2026 符合规则的导入成绩':'')+' · 🔐 签名校验 · 更新于 '+new Date().toLocaleTimeString('zh-CN'),'ok');
-      else status('公共中继暂时连不上 · 显示本机缓存 '+n+' 人','bad');
+      if(got>0) status('已连接 '+got+'/'+BROKERS.length+' 个中继 · 共 '+n+' 人上榜'+(seasonMode==='2027'?' · 含 2026 符合规则的导入成绩':'')+' · 🔐 签名校验'+(mirrored?(' · 已回写 '+mirrored+' 条到各中继'):'')+' · 更新于 '+new Date().toLocaleTimeString('zh-CN'), got < BROKERS.length ? 'warn' : 'ok');
+      else status('全部中继暂时连不上 · 已显示本机缓存 '+n+' 人 · 可点「⬇ 导出成绩」再用「⬆ 导入成绩」在设备间合并','bad');
       lastRefreshAt=Date.now();
     }
-    finishTimer=setTimeout(finish,9000);
-    BROKERS.forEach(function(url){
-      var mq=new MiniMQTT(url,'zhujr_'+Math.random().toString(36).slice(2,9));
-      mq.onmsg=function(topic,payload){ var o=parseEntry(topic,payload); if(o){ addVerified(o); } };
-      mq.connect(6500).then(function(){
-        clients.push(mq); got++;
+    finishTimer=setTimeout(finish,11000);
+    var connected={};
+    function connectBroker(url, attempt){
+      var mq=brokerMq(url,'zhujr_');
+      mq.onmsg=function(topic,payload){
+        var snap=parseSnapshot(payload);
+        if(snap){ snapMax=Math.max(snapMax,snap.length); snap.forEach(function(o){ addVerified(o); }); return; }
+        var o=parseEntry(topic,payload); if(o){ addVerified(o); }
+      };
+      mq.connect(4500).then(function(){
+        if(!refreshing){ try{mq.close();}catch(_){} return; }
+        if(connected[url]){ try{mq.close();}catch(_){} return; }
+        connected[url]=mq; clients.push(mq); got++;
         try{ mq.subscribe(filter); }catch(_){}
         try{ mq.subscribe(LEGACY_NS + (seasonMode==='all' ? '+/+' : (seasonMode + '/+'))); }catch(_){}
         if(seasonMode==='2027'){
           try{ mq.subscribe(NS+'2026/+'); }catch(_){}
           try{ mq.subscribe(LEGACY_NS+'2026/+'); }catch(_){}
         }
-      }).catch(function(){ try{mq.close();}catch(_){} });
-    });
+      }).catch(function(){
+        try{mq.close();}catch(_){}
+        // 公共中继偶发握手失败：同一路再试两次，别因为一次超时就少一路成绩
+        if(refreshing && attempt < 2){
+          setTimeout(function(){ connectBroker(url, attempt+1); }, 700 + attempt*900);
+        }
+      });
+    }
+    BROKERS.forEach(function(url){ connectBroker(url, 0); });
     setTimeout(function(){ if(got) status('已连接 '+got+' 个中继 · 正在收榜…'); },1000);
   }
 
   $('refreshBtn').onclick=refresh;
+  if($('themeBtn')){
+    function paintTheme(){
+      var exp=document.body.classList.contains('theme-exp');
+      $('themeBtn').textContent=exp?'✨ 实验外观':'🎨 实验外观';
+      $('themeBtn').title=exp?'当前实验版，点击换回旧版':'当前旧版，点击试用实验版';
+    }
+    $('themeBtn').onclick=function(){
+      var exp=!document.body.classList.contains('theme-exp');
+      document.body.classList.toggle('theme-exp',exp);
+      try{ localStorage.setItem('zhuj_theme_v1',exp?'exp':'classic'); }catch(_){}
+      paintTheme();
+    };
+    paintTheme();
+  }
+  if($('exportBtn')) $('exportBtn').onclick=exportScores;
+  if($('importBtn')) $('importBtn').onclick=function(){ var f=$('importFile'); if(f) f.click(); };
+  if($('importFile')) $('importFile').onchange=function(){ importScores(this.files&&this.files[0]); this.value=''; };
   $('seasonSelect').onchange=function(){ seasonMode=this.value; $('seasonBadge').textContent=(seasonMode==='all'?'全部赛季':seasonMode+' 赛季'); refresh(); };
   $('q').oninput=function(){ render(); };
   window.addEventListener('beforeunload',closeAll);
@@ -394,7 +578,7 @@
       setTimeout(function(){ finish(false); }, 3500);
     };
     BROKERS.forEach(function(url){
-      var mq=new MiniMQTT(url,'zhujkp_'+Math.random().toString(36).slice(2,9));
+      var mq=brokerMq(url,'zhujkp_');
       mq.connect(6500).then(function(){
         if(closed){ try{mq.close();}catch(_){} return; }
         keeperPageClients.push(mq);

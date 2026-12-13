@@ -53,4 +53,4 @@ SOFTWARE.
 | Three.js | 3D 渲染 | MIT | three.js authors |
 | WebRTC / 浏览器 API | 点对点联机 | 浏览器内置 | 各浏览器厂商 |
 
-> 说明：本游戏使用公共 MQTT 中继（HiveMQ、EMQX、Eclipse Mosquitto 等）作为联机信令和排行榜传输通道；这些中继是第三方服务，不在本仓库内，也不由开发者运营。游戏内的 MQTT 客户端为项目自写的最小实现，未引入 MQTT.js。
+> 说明：本游戏使用公共 MQTT 中继（FreeMQTT、HiveMQ、EMQX、Eclipse Mosquitto 等）作为联机信令、排行榜、设备档案、好友在线状态和聊天的传输通道；这些中继是第三方服务，不在本仓库内，也不由开发者运营。游戏内的 MQTT 客户端为项目自写的最小实现，未引入 MQTT.js。聊天不经过端到端加密，请勿发送真实个人敏感信息。

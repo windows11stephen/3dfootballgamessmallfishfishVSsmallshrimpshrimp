@@ -14,7 +14,7 @@
 <meta name="format-detection" content="telephone=no,address=no,email=no">
 <meta name="msapplication-TileColor" content="#0a0e16">
 <meta name="msapplication-TileImage" content="icons/icon-144-noface.png">
-<title>鱼虾足球游戏大战 · zhuj杯 · 3D 足球游戏 V1.0.5</title>
+<title>鱼虾足球游戏大战 · zhuj杯 · 3D 足球游戏 V1.0.6</title>
 <link rel="manifest" href="manifest.webmanifest?v=1.0.0-r2">
 <link rel="preload" href="js/three.min.js" as="script" fetchpriority="high">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -105,6 +105,7 @@
   .on-btn:hover { background:rgba(60,150,240,.5); }
   .on-btn:disabled { opacity:.5; cursor:default; }
   .on-btn.primary { background:linear-gradient(90deg,#0e7bd6,#5cc8ff); border:none; color:#04263f; }
+  .bottom-actions .on-btn { padding:8px 10px; font-size:12px; }
   #room-browser { margin:10px 0 2px; text-align:left; }
   .rb-head { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:#87a9c8; margin-bottom:6px; }
   .rb-head .on-btn { padding:3px 10px; font-size:12px; }
@@ -143,7 +144,12 @@
   body.tbtn-l { --tbtn: 84px; --tbtn-big: 102px; }
   #net-badge { top:176px; right:16px; left:auto; font-size:12px; font-weight:700; color:#9fe6ff;
     background:rgba(10,20,34,.82); border:1px solid rgba(92,200,255,.35); padding:6px 10px; border-radius:10px; display:none; }
+  #btn-voice { top:214px; right:16px; left:auto; font-size:12px; font-weight:800; color:#dff1ff; display:none;
+    background:rgba(10,20,34,.86); border:1px solid rgba(120,200,255,.4); padding:7px 12px; border-radius:10px; cursor:pointer; z-index:24; }
+  #btn-voice.on { color:#06251a; background:linear-gradient(135deg,#55e6a0,#bfffd9); border-color:transparent; }
+  #voice-audio { display:none; }
   .touch-mode #net-badge { top:150px; right:10px; }
+  .touch-mode #btn-voice { top:184px; right:10px; }
   /* ---- 排位赛 ---- */
   .online-row .diff-btn { padding-left:14px; padding-right:14px; }
   #rank-panel { z-index:72; }
@@ -291,6 +297,9 @@
 
   .diff-row { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin:0 0 14px; }
   .online-row { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin:10px 0 2px; }
+  .menu-row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px 12px;
+    width:min(620px,92vw); margin:0 auto 10px; }
+  .menu-row .diff-btn { width:100%; padding-left:8px; padding-right:8px; }
   #other-panel { z-index:74; }
   #other-box { width:min(430px,92vw); max-height:88vh; overflow:auto; padding:22px 20px; border-radius:20px;
     background:linear-gradient(180deg, rgba(18,22,38,.97), rgba(6,10,18,.99));
@@ -301,6 +310,132 @@
   #other-box .menu-list .diff-btn { width:100%; }
   #other-box .menu-list .diff-btn small { display:block; font-size:10px; font-weight:400; letter-spacing:0; color:#9fb6c9; margin-top:3px; }
   #other-box .future-note { margin-top:12px; font-size:11px; color:#7f92ad; line-height:1.7; }
+  /* ================= 账号 / 好友 / 聊天 ================= */
+  #social-panel { z-index:78;
+    background:
+      radial-gradient(900px 600px at 18% 0%, rgba(50,140,190,.24), transparent 64%),
+      radial-gradient(700px 460px at 92% 8%, rgba(255,190,70,.10), transparent 66%),
+      rgba(3,7,12,.965); }
+  #social-panel.closing { opacity:0; transition:opacity .16s ease; animation:none !important; }
+  #social-panel:not(.hidden) { animation:uiFadeIn .22s ease both; }
+  #social-panel:not(.hidden) #social-box { animation:uiPanelIn .48s cubic-bezier(.16,1,.3,1) both; }
+  #social-panel.closing #social-box { animation:uiPanelOut .17s ease forwards; }
+  #social-box { position:relative; width:min(980px,96vw); height:min(700px,92vh); max-height:92vh;
+    display:flex; flex-direction:column; padding:18px 18px 16px; border-radius:24px; overflow:hidden;
+    background:
+      radial-gradient(520px 260px at 2% -8%, rgba(94,190,255,.16), transparent 68%),
+      radial-gradient(460px 240px at 102% -4%, rgba(255,205,80,.12), transparent 70%),
+      linear-gradient(180deg, rgba(19,28,44,.985), rgba(6,11,19,.995)) padding-box,
+      linear-gradient(142deg, rgba(255,216,110,.78), rgba(96,190,255,.22) 42%, rgba(255,216,110,.3)) border-box;
+    border:1px solid transparent;
+    box-shadow:0 34px 100px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.09); }
+  #social-box .sub { margin:0 2px 10px; font-size:11px; line-height:1.7; color:#8fa9c4; }
+  #social-box .social-layout { display:grid; grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr); gap:14px; min-height:0; flex:1; }
+  #social-box .social-left { display:flex; flex-direction:column; gap:10px; min-height:0; }
+  #social-box .social-chat { display:flex; flex-direction:column; min-height:0; padding:12px; border-radius:18px;
+    background:linear-gradient(180deg, rgba(10,20,34,.7), rgba(5,11,20,.6));
+    border:1px solid rgba(130,190,240,.18); box-shadow:inset 0 1px 0 rgba(255,255,255,.05); }
+  .acct-card { padding:12px; border-radius:16px; text-align:left;
+    background:linear-gradient(180deg, rgba(28,52,78,.52), rgba(10,22,38,.48));
+    border:1px solid rgba(130,195,245,.22); box-shadow:inset 0 1px 0 rgba(255,255,255,.06); }
+  .acct-label { display:flex; align-items:center; gap:6px; margin:2px 0 4px; font-size:10px; font-weight:800; letter-spacing:1px; color:#9fb6c9; }
+  .acct-label small { font-size:9px; font-weight:500; letter-spacing:0; color:#728aa6; }
+  .code-row { display:flex; align-items:center; gap:6px; margin-bottom:9px; }
+  .code-row b { flex:1; min-width:0; font-size:14px; letter-spacing:1px; color:#ffe9a8; word-break:break-all; }
+  .acct-status { margin:3px 0 4px; font-size:10.5px; line-height:1.5; color:#9fc6e8; }
+  .acct-stats { margin:0 0 8px; font-size:10px; line-height:1.65; color:#8fa9c4; }
+  .acct-stats b { color:#bfe4ff; }
+  .acct-warn { margin:0 0 7px; padding:5px 7px; border-radius:8px; font-size:9.5px; line-height:1.55; color:#d8b878;
+    background:rgba(255,190,60,.06); border:1px solid rgba(255,190,60,.16); }
+  .acct-actions { display:flex; flex-wrap:wrap; gap:6px; }
+  .acct-bind { margin-top:8px; padding-top:8px; border-top:1px dashed rgba(140,190,230,.2); display:flex; gap:6px; }
+  .acct-bind input { flex:1; min-width:0; padding:7px 9px; border-radius:9px; border:1px solid rgba(150,200,240,.24);
+    background:rgba(0,0,0,.28); color:#eaf4ff; font-size:11px; outline:none; }
+  .acct-bind input:focus { border-color:rgba(255,214,100,.55); }
+  .acct-preview { margin-top:8px; padding:9px; border-radius:12px; background:rgba(255,200,80,.07); border:1px solid rgba(255,210,100,.24); }
+  .preview-title { font-size:11px; font-weight:900; color:#ffe6a2; margin-bottom:5px; }
+  .preview-line { display:flex; justify-content:space-between; gap:8px; font-size:9.5px; line-height:1.7; color:#a9c1d6; }
+  .preview-line b { color:#eaf4ff; text-align:right; }
+  .preview-note { margin-top:5px; font-size:9px; line-height:1.6; color:#7f9bb5; }
+  .acct-preview-actions { display:flex; gap:6px; margin-top:8px; }
+  .social-empty { padding:16px 10px; border-radius:12px; font-size:10.5px; line-height:1.7; color:#7894b4;
+    text-align:center; border:1px dashed rgba(130,185,230,.2); background:rgba(255,255,255,.02); }
+  .friend-add { display:flex; gap:6px; }
+  .friend-add input { flex:1; min-width:0; padding:8px 10px; border-radius:10px; border:1px solid rgba(150,200,240,.24);
+    background:rgba(0,0,0,.28); color:#eaf4ff; font-size:11px; outline:none; letter-spacing:1px; }
+  .friend-add input:focus { border-color:rgba(255,214,100,.55); }
+  .friend-list-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding:0 2px; }
+  .friend-list-head span { font-size:11px; font-weight:900; color:#cfe8ff; letter-spacing:1px; }
+  .friend-list-head small { font-size:8.5px; color:#6985a2; }
+  #friend-list { flex:1; min-height:110px; overflow:auto; padding:2px; scrollbar-width:thin; scrollbar-color:rgba(120,190,255,.3) transparent; }
+  #friend-list::-webkit-scrollbar { width:5px; }
+  #friend-list::-webkit-scrollbar-thumb { background:rgba(120,190,255,.28); border-radius:5px; }
+  .friend-row { display:flex; align-items:center; gap:7px; padding:8px 8px; margin:4px 0; border-radius:11px;
+    background:rgba(255,255,255,.035); border:1px solid rgba(130,185,230,.13); cursor:pointer; transition:background .15s, border-color .15s, transform .15s; }
+  .friend-row:hover { background:rgba(90,170,240,.08); border-color:rgba(130,195,245,.3); }
+  .friend-row.sel { background:rgba(255,205,85,.09); border-color:rgba(255,214,100,.4); }
+  .friend-dot { flex:0 0 7px; width:7px; height:7px; border-radius:50%; background:#526277; box-shadow:0 0 0 2px rgba(0,0,0,.2); }
+  .friend-dot.on { background:#69f0a8; box-shadow:0 0 9px rgba(80,240,150,.8); }
+  .friend-meta { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+  .friend-meta b { font-size:11.5px; color:#eaf4ff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .friend-meta small { font-size:8.5px; color:#7e97b1; letter-spacing:.3px; }
+  .friend-unread { flex:0 0 auto; min-width:16px; height:16px; padding:0 4px; border-radius:8px; font-size:9px; font-weight:900;
+    color:#241600; background:#ffd35a; display:grid; place-items:center; }
+  .friend-acts { display:flex; gap:3px; flex:0 0 auto; }
+  .mini-btn { padding:5px 7px; border-radius:8px; cursor:pointer; border:1px solid rgba(150,195,235,.25);
+    background:rgba(255,255,255,.045); color:#cfe6ff; font-size:9.5px; font-weight:700; transition:background .15s, transform .15s, border-color .15s; }
+  .mini-btn:hover { background:rgba(90,170,240,.12); border-color:rgba(130,195,245,.45); transform:translateY(-1px); }
+  .mini-btn:active { transform:scale(.97); }
+  .mini-btn.gold { color:#ffe8a4; border-color:rgba(255,214,100,.34); background:rgba(255,190,60,.08); }
+  .mini-btn.gold:hover { background:rgba(255,190,60,.16); }
+  .mini-btn.danger { color:#ffb5b5; border-color:rgba(255,120,120,.22); }
+  .mini-btn.primary { color:#241600; border-color:rgba(255,226,120,.6); background:linear-gradient(180deg,#ffe28a,#e9b33e); }
+  .chat-head { display:flex; align-items:center; gap:8px; padding:0 1px 8px; border-bottom:1px solid rgba(130,185,230,.15); }
+  .chat-head > div { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .chat-head b { font-size:12.5px; color:#eaf4ff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .chat-head small { font-size:8.5px; color:#7f9bb5; letter-spacing:.3px; }
+  #chat-list { flex:1; min-height:170px; overflow:auto; padding:10px 2px 4px; display:flex; flex-direction:column; gap:7px;
+    scrollbar-width:thin; scrollbar-color:rgba(120,190,255,.3) transparent; }
+  #chat-list::-webkit-scrollbar { width:5px; }
+  #chat-list::-webkit-scrollbar-thumb { background:rgba(120,190,255,.28); border-radius:5px; }
+  .chat-msg { display:flex; flex-direction:column; align-items:flex-start; gap:2px; max-width:88%; }
+  .chat-msg.mine { align-self:flex-end; align-items:flex-end; }
+  .chat-msg .bubble { padding:7px 11px; border-radius:12px 12px 12px 4px; font-size:12.5px; line-height:1.55;
+    color:#eaf4ff; background:rgba(70,120,170,.32); border:1px solid rgba(130,185,230,.16); word-break:break-word; }
+  .chat-msg.mine .bubble { border-radius:12px 12px 4px 12px; color:#241600; background:linear-gradient(180deg,#ffe28a,#efbd55); border-color:rgba(255,226,120,.45); }
+  .chat-msg small { font-size:8px; color:#6e88a2; padding:0 3px; }
+  .chat-msg .join-room { margin-top:2px; }
+  .chat-empty-inline { margin:auto; padding:18px 10px; text-align:center; font-size:10.5px; line-height:1.7; color:#7894b4; }
+  #chat-empty { padding:22px 14px; text-align:center; font-size:10.5px; line-height:1.75; color:#7894b4; flex:1; display:grid; place-items:center; }
+  .chat-compose { display:flex; gap:6px; padding-top:8px; margin-top:2px; border-top:1px solid rgba(130,185,230,.15); }
+  .chat-compose input { flex:1; min-width:0; padding:9px 10px; border-radius:10px; border:1px solid rgba(150,200,240,.24);
+    background:rgba(0,0,0,.28); color:#eaf4ff; font-size:12.5px; outline:none; }
+  .chat-compose input:focus { border-color:rgba(255,214,100,.55); }
+  .chat-compose input:disabled { opacity:.5; }
+  .chat-compose button { flex:0 0 auto; padding:9px 13px; border-radius:10px; cursor:pointer; border:1px solid rgba(255,218,110,.42);
+    background:linear-gradient(180deg, rgba(255,214,96,.18), rgba(232,158,36,.1)); color:#ffe8a4; font-size:11px; font-weight:900; }
+  .chat-compose button:disabled { opacity:.45; cursor:default; }
+  #chat-voice { flex:0 0 38px; padding:9px 0; font-size:15px; }
+  #chat-voice.recording { color:#2a0710; background:linear-gradient(180deg,#ff9a9a,#ff5c6c); border-color:#ff8b98; }
+  .chat-audio { display:block; width:190px; max-width:100%; height:32px; margin:2px 0 1px; }
+  .chat-note { padding:6px 1px 0; font-size:8.5px; line-height:1.6; color:#6f89a3; }
+  .social-badge { position:absolute; top:-7px; right:-7px; min-width:18px; height:18px; padding:0 5px; border-radius:9px;
+    display:grid; place-items:center; font-size:9px; font-weight:900; color:#241600; background:#ffd35a;
+    box-shadow:0 2px 8px rgba(0,0,0,.4); pointer-events:none; }
+  #social-toast { position:fixed; left:50%; bottom:26px; transform:translateX(-50%); z-index:95; max-width:min(420px,88vw);
+    padding:9px 14px; border-radius:12px; font-size:11.5px; line-height:1.5; color:#eaf4ff;
+    background:rgba(12,22,38,.96); border:1px solid rgba(255,214,100,.34); box-shadow:0 14px 40px rgba(0,0,0,.55); }
+  #btn-social { position:relative; }
+  @media (max-width:760px) {
+    #social-box { width:96vw; height:auto; max-height:94vh; padding:14px 13px 12px; }
+    #social-box .social-layout { grid-template-columns:1fr; grid-auto-rows:max-content; align-content:start; overflow:auto; gap:10px; }
+    #social-box .social-left { min-height:0; }
+    #social-box .social-chat { height:360px; min-height:360px; margin-top:2px; }
+    #friend-list { height:120px; max-height:120px; min-height:120px; flex:0 0 120px; }
+    #chat-list { height:200px; min-height:200px; flex:0 0 200px; }
+    .acct-card { padding:10px; }
+    .code-row b { font-size:12.5px; }
+  }
   /* ================= 阵型编辑 / 球员加点：战术室 UI ================= */
   #formation-panel, #upgrade-panel { z-index:76;
     background:
@@ -694,6 +829,7 @@
   .touch-mode .team-card { width:min(290px, 40vw); padding:clamp(12px, 2.6vh, 26px) clamp(10px, 2vw, 18px); }
   .touch-mode .team-card .tname { font-size:clamp(20px, 4.2vw, 28px); }
   .touch-mode .diff-btn { font-size:18px; padding:16px 26px; }
+  .touch-mode #menu .menu-row .diff-btn { font-size:14px; padding:10px 4px; letter-spacing:1px; }
   .touch-mode #controls-info { font-size:16px; line-height:2.2; }
   .touch-mode #btn-skip-replay { bottom:270px; right:14px; padding:12px 20px; font-size:16px; }
 
@@ -761,6 +897,7 @@
   .touch-mode #stamina-hud { top: calc(env(safe-area-inset-top, 0px) + 190px); left: max(8px, env(safe-area-inset-left, 0px)); }
   .touch-mode #stats { top: calc(env(safe-area-inset-top, 0px) + 96px); right: max(8px, env(safe-area-inset-right, 0px)); }
   .touch-mode #net-badge { top: calc(env(safe-area-inset-top, 0px) + 140px); right: max(8px, env(safe-area-inset-right, 0px)); }
+  .touch-mode #btn-voice { top: calc(env(safe-area-inset-top, 0px) + 176px); right: max(8px, env(safe-area-inset-right, 0px)); }
   .touch-mode #commentary { bottom: calc(var(--tbtn-big) + 34px); max-width: 76%; font-size: 15px; }
   .touch-mode #btn-skip-replay { bottom: calc(var(--tbtn-big) + 30px); right: max(8px, env(safe-area-inset-right, 0px)); }
 
@@ -775,6 +912,7 @@
     .touch-mode #stamina-hud { top: calc(env(safe-area-inset-top, 0px) + 150px); font-size: 11px; }
     .touch-mode #stats { top: calc(env(safe-area-inset-top, 0px) + 78px); font-size: 12px; }
     .touch-mode #net-badge { top: calc(env(safe-area-inset-top, 0px) + 118px); font-size: 11px; }
+    .touch-mode #btn-voice { top: calc(env(safe-area-inset-top, 0px) + 152px); font-size: 11px; padding:6px 9px; }
   }
 
   /* ===== 触屏自动适配（CSS 层兜底：无需 JS 检测也自动切换，iPhone/安卓直接生效） ===== */
@@ -893,6 +1031,206 @@
     body.keeper-mode #keeper-hud .kh-time { font-size:25px; }
     body.keeper-mode #kp-ball-arrow { top:142px; }
   }
+
+  /* 旧版窄屏兜底：桌面缩小窗口 / 手机竖屏都不能让队徽和标题溢出 */
+  @media (max-width: 700px) {
+    body:not(.theme-exp) #menu { justify-content:flex-start; padding-top:58px; padding-bottom:24px; }
+    body:not(.theme-exp) #menu::before, body:not(.theme-exp) #menu::after { display:none; }
+    body:not(.theme-exp) #menu-title { font-size:clamp(40px,12vw,58px); letter-spacing:4px; }
+    body:not(.theme-exp) #menu-sub { font-size:11px; line-height:1.8; letter-spacing:1px; max-width:94vw; }
+    body:not(.theme-exp) .team-cards { gap:9px; width:100%; justify-content:center; }
+    body:not(.theme-exp) .team-card { width:min(44vw,178px); padding:14px 10px; border-radius:16px; }
+    body:not(.theme-exp) .team-card .flag { font-size:30px; margin-bottom:2px; }
+    body:not(.theme-exp) .team-card .tname { font-size:22px; margin-bottom:2px; letter-spacing:1px; }
+    body:not(.theme-exp) .team-card .tcolor { font-size:10px; }
+    body:not(.theme-exp) .team-card .tball { font-size:10px; line-height:1.5; margin-top:5px; min-height:0; }
+    body:not(.theme-exp) .face-strip { gap:9px; margin-bottom:16px; }
+    body:not(.theme-exp) .face-strip img { width:48px; height:48px; border-radius:12px; }
+    body:not(.theme-exp) .diff-row { gap:7px; width:100%; justify-content:center; margin-bottom:9px; }
+    body:not(.theme-exp) .online-row { gap:7px; width:100%; justify-content:center; }
+    body:not(.theme-exp) .diff-row .diff-btn, body:not(.theme-exp) .online-row .diff-btn {
+      flex:1 1 0; min-width:0; padding:9px 4px; font-size:13px; letter-spacing:.5px;
+    }
+    body:not(.theme-exp) #btn-start { font-size:18px; padding:12px 34px; }
+    body:not(.theme-exp) #controls-info { font-size:10px; line-height:1.7; margin-top:14px; }
+    body:not(.theme-exp) .menu-top-actions { top:10px; right:10px; gap:5px; }
+    body:not(.theme-exp) .menu-chip { padding:6px 9px; font-size:10px; }
+  }
+  /* =======================================================================
+     实验性外观（默认不启用；旧版 = 原版）
+     入口：主菜单右上「🎨 旧版外观」/ 其他 → 实验版外观
+     ======================================================================= */
+  .menu-top-actions { position:absolute; top:16px; right:16px; z-index:60; display:flex; gap:8px; align-items:center; }
+  .menu-chip { position:relative; cursor:pointer; pointer-events:auto; display:inline-flex; align-items:center; gap:5px;
+    padding:7px 12px; border-radius:999px; font-size:12px; font-weight:700; letter-spacing:.5px; color:#dcecff;
+    background:rgba(9,18,30,.62); border:1px solid rgba(150,200,255,.28); backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px); transition:.18s; }
+  .menu-chip:hover { color:#fff; border-color:rgba(255,212,100,.7); background:rgba(20,36,56,.82); transform:translateY(-1px); }
+  .theme-chip { color:#ffe8ad; border-color:rgba(255,210,100,.38); }
+  .menu-hero, .menu-play { width:100%; display:flex; flex-direction:column; align-items:center; }
+  .menu-play { position:relative; }
+  /* 旧版保持原样：只把新增包裹层展开，不改原有排版 */
+  body:not(.theme-exp) .menu-hero, body:not(.theme-exp) .menu-play { display:contents; }
+
+  /* ---------- 实验版：主菜单重构为「左侧队徽 + 右侧操作台」 ---------- */
+  body.theme-exp #menu {
+    display:grid; grid-template-columns:minmax(0,1.08fr) minmax(350px,.92fr);
+    grid-template-areas:"hero play" "legal legal" "links links";
+    align-content:center; align-items:center; justify-content:center;
+    gap:24px clamp(22px,4vw,64px);
+    padding:34px clamp(18px,5vw,76px) 16px;
+    background:
+      radial-gradient(900px 620px at 8% 0%, rgba(26,142,184,.30), transparent 62%),
+      radial-gradient(760px 540px at 96% 12%, rgba(255,176,66,.16), transparent 64%),
+      radial-gradient(900px 680px at 50% 112%, rgba(190,26,54,.20), transparent 72%),
+      linear-gradient(155deg,#07131f 0%,#04080e 46%,#0d070b 100%);
+    overflow-y:auto;
+  }
+  body.theme-exp #menu::before, body.theme-exp #menu::after { display:none; }
+  body.theme-exp #menu::selection { background:#ffd66b; color:#06101a; }
+  body.theme-exp .menu-top-actions { top:20px; right:22px; }
+  body.theme-exp .menu-chip { background:rgba(8,20,33,.72); border-color:rgba(120,220,255,.32); color:#bdefff; }
+  body.theme-exp .theme-chip { color:#ffe9a8; border-color:rgba(255,205,90,.48); }
+  body.theme-exp .menu-hero { grid-area:hero; align-items:flex-start; text-align:left; min-width:0; }
+  body.theme-exp .menu-play {
+    grid-area:play; align-items:stretch; align-self:center; padding:22px; border-radius:26px;
+    background:
+      linear-gradient(165deg, rgba(17,35,54,.88), rgba(5,12,22,.94)) padding-box,
+      linear-gradient(140deg, rgba(120,230,255,.65), rgba(255,214,108,.28) 42%, rgba(120,230,255,.12) 70%, rgba(255,214,108,.45)) border-box;
+    border:1px solid transparent;
+    box-shadow:0 30px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08);
+    backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+  }
+  body.theme-exp .menu-play::before {
+    content:"EXPERIMENTAL UI"; position:absolute; top:12px; right:16px; font-size:8px; font-weight:900;
+    letter-spacing:2.2px; color:rgba(150,235,255,.55);
+  }
+  body.theme-exp #brand-trophy { font-size:44px; margin-bottom:2px; filter:drop-shadow(0 8px 24px rgba(255,200,70,.42)); animation:expFloat 5s ease-in-out infinite; }
+  body.theme-exp #menu-title {
+    font-size:clamp(54px,7vw,92px); line-height:.98; letter-spacing:3px; margin:0 0 10px;
+    background:linear-gradient(100deg,#f6feff 0%,#7ee8ff 34%,#ffd66b 72%,#fff3cf 100%);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 8px 30px rgba(80,210,255,.22));
+  }
+  body.theme-exp #menu-sub {
+    font-size:12px; line-height:1.9; letter-spacing:1.2px; color:#9fc4d8; max-width:640px;
+    margin:0 0 20px; padding:8px 12px; border-radius:10px;
+    background:rgba(7,18,30,.48); border:1px solid rgba(120,210,255,.14);
+  }
+  body.theme-exp .team-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; width:100%; max-width:660px; margin:0 0 16px; }
+  body.theme-exp .team-card {
+    width:auto; padding:17px 16px; border-radius:18px; text-align:left; overflow:hidden;
+    background:linear-gradient(155deg, rgba(21,44,67,.58), rgba(6,15,25,.68));
+    border:1px solid rgba(130,210,240,.18); box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  body.theme-exp .team-card::before { height:3px; }
+  body.theme-exp .team-card:hover { transform:translateY(-4px); border-color:rgba(130,230,255,.48); }
+  body.theme-exp .team-card.selA { background:linear-gradient(155deg, rgba(24,92,142,.48), rgba(6,20,35,.76)); border-color:rgba(90,220,255,.72); box-shadow:0 12px 36px rgba(30,160,230,.18), inset 0 1px 0 rgba(255,255,255,.08); }
+  body.theme-exp .team-card.selB { background:linear-gradient(155deg, rgba(122,38,48,.46), rgba(30,8,14,.76)); border-color:rgba(255,120,120,.7); box-shadow:0 12px 36px rgba(220,60,70,.16), inset 0 1px 0 rgba(255,255,255,.08); }
+  body.theme-exp .team-card .flag { font-size:34px; margin-bottom:2px; }
+  body.theme-exp .team-card .tname { font-size:25px; letter-spacing:1px; }
+  body.theme-exp .team-card .tcolor { font-size:11px; color:#8fb9d0; }
+  body.theme-exp .team-card .tball { font-size:11px; color:#c3e4f5; margin-top:6px; min-height:0; }
+  body.theme-exp .face-strip { gap:10px; margin-bottom:0; align-items:flex-start; }
+  body.theme-exp .face-strip img { width:52px; height:52px; border-radius:15px; border:1px solid rgba(150,225,255,.35); box-shadow:0 6px 18px rgba(0,0,0,.35); }
+  body.theme-exp .face-strip .cap { font-size:10px; color:#7fa8bf; margin-top:4px; }
+  body.theme-exp .menu-hero::after {
+    content:"2027 SEASON  ·  V1.0.6  ·  实验性界面"; margin-top:18px; padding-top:12px;
+    width:min(300px,70%); border-top:1px solid rgba(130,215,240,.16);
+    font-size:9px; letter-spacing:2.4px; color:#5f8ba0;
+  }
+  body.theme-exp .menu-play .diff-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; width:100%; margin:22px 0 9px; }
+  body.theme-exp .menu-play .online-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; width:100%; margin:0 0 14px; }
+  body.theme-exp .menu-play .diff-btn {
+    width:100%; text-align:left; font-size:14px; letter-spacing:.5px; padding:12px 12px; border-radius:13px;
+    background:rgba(255,255,255,.045); border:1px solid rgba(150,220,255,.18); color:#dff5ff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+  }
+  body.theme-exp .menu-play .diff-btn:hover { transform:translateY(-2px); border-color:rgba(255,214,108,.65); background:rgba(255,214,108,.08); }
+  body.theme-exp .menu-play .diff-btn.selD {
+    background:linear-gradient(135deg,#ff7a45,#e30613 72%); border-color:transparent; color:#fff;
+    box-shadow:0 8px 24px rgba(227,6,19,.3), inset 0 1px 0 rgba(255,255,255,.22);
+  }
+  body.theme-exp .menu-play .online-row .diff-btn { background:rgba(70,170,220,.08); border-color:rgba(120,220,255,.22); }
+  body.theme-exp .menu-play .online-row .diff-btn:hover { background:rgba(70,200,255,.14); border-color:rgba(120,230,255,.58); }
+  body.theme-exp #btn-start {
+    width:100%; margin-top:2px; padding:15px 20px; border-radius:15px; font-size:21px; letter-spacing:4px;
+    background:linear-gradient(135deg,#ffd66b 0%,#ff9a3d 30%,#ff4d3d 68%,#c90818 100%);
+    box-shadow:0 12px 32px rgba(255,90,50,.32), inset 0 1px 0 rgba(255,255,255,.35);
+    position:relative; overflow:hidden;
+  }
+  body.theme-exp #btn-start::after {
+    content:""; position:absolute; top:-40%; left:-30%; width:35%; height:180%; transform:rotate(20deg);
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent); animation:expShine 4.2s ease-in-out infinite;
+  }
+  body.theme-exp #controls-info {
+    margin-top:15px; padding-top:12px; border-top:1px solid rgba(140,210,240,.12);
+    font-size:10px; line-height:2; text-align:left; color:#7fa8bf;
+  }
+  body.theme-exp #controls-info .key { font-size:9px; padding:1px 5px; color:#bdefff; background:rgba(80,200,255,.08); border-color:rgba(100,220,255,.28); }
+  body.theme-exp #legal-note { grid-area:legal; margin-top:8px; color:#5f7f93; }
+  body.theme-exp #legal-links { grid-area:links; margin-top:0; color:#6b8ca1; }
+  body.theme-exp #legal-links a { color:#8fd8f2; }
+  @keyframes expFloat { 50% { transform:translateY(-7px) rotate(-2deg); } }
+  @keyframes expShine { 0%,55% { left:-40%; } 80%,100% { left:130%; } }
+  @media (prefers-reduced-motion: reduce) {
+    body.theme-exp #brand-trophy, body.theme-exp #btn-start::after { animation:none; }
+  }
+  @media (max-width: 900px) {
+    body.theme-exp #menu {
+      grid-template-columns:1fr; grid-template-areas:"hero" "play" "legal" "links";
+      align-content:start; gap:18px; padding:70px 14px 18px;
+    }
+    body.theme-exp .menu-hero { align-items:center; text-align:center; }
+    body.theme-exp #menu-title { font-size:clamp(46px,13vw,70px); }
+    body.theme-exp #menu-sub { text-align:center; margin-bottom:14px; }
+    body.theme-exp .team-cards { max-width:520px; }
+    body.theme-exp .face-strip { justify-content:center; }
+    body.theme-exp .menu-play { width:min(520px,100%); margin:0 auto; padding:18px; }
+    body.theme-exp .menu-play .diff-btn { text-align:center; padding:11px 6px; font-size:13px; }
+    body.theme-exp .menu-play .online-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    body.theme-exp #btn-start { font-size:19px; letter-spacing:3px; }
+    body.theme-exp #controls-info { text-align:center; }
+    body.theme-exp #legal-note, body.theme-exp #legal-links { margin-top:0; }
+  }
+  @media (max-width: 420px) {
+    body.theme-exp .menu-top-actions { top:10px; right:10px; gap:5px; }
+    body.theme-exp .menu-chip { padding:6px 9px; font-size:10px; }
+    body.theme-exp .team-card { padding:13px 11px; }
+    body.theme-exp .team-card .tname { font-size:21px; }
+    body.theme-exp .face-strip img { width:44px; height:44px; }
+    body.theme-exp .menu-play { padding:14px; }
+  }
+  /* 实验版：其他面板统一玻璃质感（只改皮肤，不改结构/功能） */
+  body.theme-exp #other-box, body.theme-exp #online-box, body.theme-exp #keys-box,
+  body.theme-exp #rank-box, body.theme-exp #level-box, body.theme-exp #formation-box,
+  body.theme-exp #upgrade-box, body.theme-exp #keeper-box, body.theme-exp #end-panel {
+    background:
+      linear-gradient(165deg, rgba(13,29,46,.97), rgba(4,10,18,.99)) padding-box,
+      linear-gradient(145deg, rgba(120,230,255,.5), rgba(255,214,108,.2) 45%, rgba(120,230,255,.1) 72%, rgba(255,214,108,.34)) border-box;
+    border:1px solid transparent; border-radius:24px;
+    box-shadow:0 32px 90px rgba(0,0,0,.64), inset 0 1px 0 rgba(255,255,255,.07);
+  }
+  body.theme-exp #other-box h2, body.theme-exp #online-box h2, body.theme-exp #keys-box h2,
+  body.theme-exp #rank-box h2, body.theme-exp #level-box h2, body.theme-exp #formation-box h2,
+  body.theme-exp #upgrade-box h2, body.theme-exp #keeper-box h2 {
+    color:#e8fbff; letter-spacing:3px; text-shadow:0 0 22px rgba(90,220,255,.18);
+  }
+  body.theme-exp .diff-btn { border-radius:13px; border-width:1px; background:rgba(255,255,255,.045); }
+  body.theme-exp .diff-btn:hover { border-color:rgba(255,214,108,.65); background:rgba(255,214,108,.08); }
+  body.theme-exp .diff-btn.selD { background:linear-gradient(135deg,#ff7a45,#e30613 72%); border-color:transparent; }
+  body.theme-exp .on-btn, body.theme-exp .opt { border-radius:11px; }
+  body.theme-exp .on-btn.primary { background:linear-gradient(135deg,#5ce1ff,#2a8cff); color:#031726; box-shadow:0 6px 20px rgba(50,170,255,.25); }
+  body.theme-exp input, body.theme-exp textarea, body.theme-exp select { border-radius:11px; }
+  body.theme-exp #end-panel .final { text-shadow:0 0 26px rgba(120,230,255,.18); }
+  body.theme-exp .rk-row { background:rgba(100,200,255,.045); border-color:rgba(120,220,255,.15); }
+  body.theme-exp .rk-row.top1 { background:linear-gradient(90deg,rgba(255,206,90,.18),rgba(255,206,90,.03)); border-color:rgba(255,214,108,.55); }
+  body.theme-exp #level-hud, body.theme-exp #net-badge, body.theme-exp #btn-voice,
+  body.theme-exp #active-info, body.theme-exp #stamina-hud, body.theme-exp #controls-hint {
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  }
+  /* 触屏：实验版按钮字号 */
+  body.theme-exp.touch-mode .menu-play .diff-btn { font-size:14px; }
 </style>
 </head>
 <body>
@@ -902,7 +1240,7 @@
 
 <!-- HUD -->
 <div id="scoreboard" class="hud">
-  <div id="tournament-tag">🏆 zhuj杯 · 足球冠军赛 <span style="font-size:10px;opacity:.75">V1.0.5</span></div>
+  <div id="tournament-tag">🏆 zhuj杯 · 足球冠军赛 <span style="font-size:10px;opacity:.75">V1.0.6</span></div>
   <div id="sb-card">
     <span id="teamA-name" class="teamname"><span class="badge">🐟</span>小鱼鱼</span>
     <span id="scoreA" class="score">0</span>
@@ -930,6 +1268,8 @@
 <div id="active-info" class="hud">▶ 你操控：#10 前锋</div>
 <div id="stamina-hud" class="hud"><span class="slabel">体力</span><div id="stamina-track"><div id="stamina-fill"></div></div><span id="stamina-state"></span></div>
 <div id="net-badge" class="hud">🌐 联机</div>
+<button id="btn-voice" class="hud" onclick="netToggleVoice()">🎙 语音</button>
+<audio id="voice-audio" autoplay playsinline></audio>
 <div id="commentary" class="hud"></div>
 <div id="stats" class="hud"></div>
 <div class="hud" id="keeper-hud">
@@ -969,44 +1309,52 @@
 <!-- Menu overlay -->
 <div id="level-hud" class="hidden"></div>
 <div id="menu" class="overlay">
-  <div id="brand-trophy">🏆</div>
-  <div id="menu-title">zhuj杯</div>
-  <div id="menu-sub">鱼虾足球游戏大战 · 🐟 小鱼鱼 VS 🦐 小虾虾 · 11v11 / 3v3 · 100 关挑战 · 守门员模式 · V1.0.5</div>
-  <div class="team-cards">
-    <div id="cardA" class="team-card selA" onclick="selectTeam(0)">
-      <div class="flag">🐟</div>
-      <div class="tname" style="color:#4ec3ff">小鱼鱼</div>
-      <div class="tcolor">深海蓝 · 风格</div>
-      <div class="tball" id="ballA">👇 选我操控这支队伍</div>
+  <div class="menu-top-actions">
+    <button id="btn-social" class="menu-chip" onclick="openSocial()" title="账号与好友">👥 好友<span id="social-badge" class="social-badge hidden">0</span></button>
+    <a id="theme-toggle" class="menu-chip theme-chip" href="experiment.html" title="打开独立实验版界面" style="text-decoration:none">✨ 实验版界面</a>
+  </div>
+  <div class="menu-hero">
+    <div id="brand-trophy">🏆</div>
+    <div id="menu-title">zhuj杯</div>
+    <div id="menu-sub">鱼虾足球游戏大战 · 🐟 小鱼鱼 VS 🦐 小虾虾 · 11v11 / 3v3 · 100 关挑战 · 守门员模式 · V1.0.6</div>
+    <div class="team-cards">
+      <div id="cardA" class="team-card selA" onclick="selectTeam(0)">
+        <div class="flag">🐟</div>
+        <div class="tname" style="color:#4ec3ff">小鱼鱼</div>
+        <div class="tcolor">深海蓝 · 风格</div>
+        <div class="tball" id="ballA">👇 选我操控这支队伍</div>
+      </div>
+      <div id="cardB" class="team-card" onclick="selectTeam(1)">
+        <div class="flag">🦐</div>
+        <div class="tname" style="color:#ff7a7a">小虾虾</div>
+        <div class="tcolor">烈焰红 · 风格</div>
+        <div class="tball" id="ballB">👇 选我操控这支队伍</div>
+      </div>
     </div>
-    <div id="cardB" class="team-card" onclick="selectTeam(1)">
-      <div class="flag">🦐</div>
-      <div class="tname" style="color:#ff7a7a">小虾虾</div>
-      <div class="tcolor">烈焰红 · 风格</div>
-      <div class="tball" id="ballB">👇 选我操控这支队伍</div>
+    <div class="face-strip">
+      <div class="fbox"><img src="fb/20_hd.jpg" alt="f1" width="64" height="64" decoding="async"><div class="cap">21 号</div></div>
+      <div class="fbox"><img src="fb/21.jpg" alt="f2" width="64" height="64" decoding="async"><div class="cap">22 号</div></div>
+      <div class="fbox"><img src="fb/24.jpg" alt="f3" width="64" height="64" decoding="async"><div class="cap">25 号</div></div>
+      <div class="fbox"><img src="fb/32.jpg" alt="f4" width="64" height="64" decoding="async"><div class="cap">33 号</div></div>
     </div>
   </div>
-  <div class="face-strip">
-    <div class="fbox"><img src="fb/20_hd.jpg" alt="f1" width="64" height="64" decoding="async"><div class="cap">21 号</div></div>
-    <div class="fbox"><img src="fb/21.jpg" alt="f2" width="64" height="64" decoding="async"><div class="cap">22 号</div></div>
-    <div class="fbox"><img src="fb/24.jpg" alt="f3" width="64" height="64" decoding="async"><div class="cap">25 号</div></div>
-    <div class="fbox"><img src="fb/32.jpg" alt="f4" width="64" height="64" decoding="async"><div class="cap">33 号</div></div>
-  </div>
-  <div class="diff-row">
-    <button id="diff-easy" class="diff-btn selD" onclick="setDifficulty('easy')">😊 简单</button>
-    <button id="diff-hard" class="diff-btn" onclick="setDifficulty('hard')">🔥 困难</button>
-    <button id="diff-nightmare" class="diff-btn" onclick="setDifficulty('nightmare')">😈 噩梦</button>
-  </div>
-  <div class="online-row">
-    <button id="btn-online" class="diff-btn" onclick="openOnline()">🌐 联机</button>
-    <button id="btn-rank" class="diff-btn" onclick="openRank()">🏅 排位</button>
-    <button id="btn-levels" class="diff-btn" onclick="openLevels()">🎯 关卡</button>
-    <button id="btn-other" class="diff-btn" onclick="openOther()">📦 其他</button>
-  </div>
-  <button id="btn-start" class="btn-primary" onclick="startStandardGame()">⚽ 开 始 比 赛</button>
-  <div id="controls-info">
-    <span class="key">W A S D</span> / <span class="key">方向键</span> 八方向移动　<span class="key">Q R Z X</span> 或小键盘 <span class="key">7 9 1 3</span> 斜向　<span class="key">Shift</span> 加速　<span class="key">空格</span> 射门　
-    <span class="key">K</span> 传球　<span class="key">Tab</span> 切换球员　<span class="key">P</span> 暂停
+  <div class="menu-play">
+    <div class="diff-row">
+      <button id="diff-easy" class="diff-btn selD" onclick="setDifficulty('easy')">😊 简单</button>
+      <button id="diff-hard" class="diff-btn" onclick="setDifficulty('hard')">🔥 困难</button>
+      <button id="diff-nightmare" class="diff-btn" onclick="setDifficulty('nightmare')">😈 噩梦</button>
+    </div>
+    <div class="online-row">
+      <button id="btn-online" class="diff-btn" onclick="openOnline()">🌐 联机</button>
+      <button id="btn-rank" class="diff-btn" onclick="openRank()">🏅 排位</button>
+      <button id="btn-levels" class="diff-btn" onclick="openLevels()">🎯 关卡</button>
+      <button id="btn-other" class="diff-btn" onclick="openOther()">📦 其他</button>
+    </div>
+    <button id="btn-start" class="btn-primary" onclick="startStandardGame()">⚽ 开 始 比 赛</button>
+    <div id="controls-info">
+      <span class="key">W A S D</span> / <span class="key">方向键</span> 八方向移动　<span class="key">Q R Z X</span> 或小键盘 <span class="key">7 9 1 3</span> 斜向　<span class="key">Shift</span> 加速　<span class="key">空格</span> 射门　
+      <span class="key">K</span> 传球　<span class="key">Tab</span> 切换球员　<span class="key">P</span> 暂停
+    </div>
   </div>
   <div id="legal-note">非官方独立足球游戏 · 与任何官方赛事、协会或品牌无关联</div>
   <div id="legal-links" aria-label="法律与帮助">
@@ -1039,7 +1387,7 @@
 <div id="online-panel" class="overlay hidden">
   <div id="online-box">
     <h2>🌐 联机对战</h2>
-    <div class="sub">无需自建服务器 · WebRTC 直连（P2P）· 低延迟<br>房主创建房间 → 把 4 位房号发给朋友 → 朋友输入房号加入<br><span style="font-size:11px;color:#9fc9ff">进入联机即表示同意 <a href="code-of-conduct.html" target="_blank" style="color:#ffd24a">《行为准则》</a>；遇到违规请 <a href="report.html?type=online" target="_blank" style="color:#ffd24a">举报</a>。</span></div>
+    <div class="sub">无需自建服务器 · WebRTC 直连（P2P）· 低延迟<br>房主创建房间 → 点“邀请好友”直接发给好友，或复制 4 位房号；好友点“加入房间”即可<br><span style="font-size:11px;color:#9fc9ff">进入联机即表示同意 <a href="code-of-conduct.html" target="_blank" style="color:#ffd24a">《行为准则》</a>；遇到违规请 <a href="report.html?type=online" target="_blank" style="color:#ffd24a">举报</a>。</span></div>
     <div class="on-row" style="justify-content:center;gap:10px">
       <button id="mode-11" class="on-btn primary" style="flex:1" onclick="setOnlineMode(11)">11v11 标准</button>
       <button id="mode-3" class="on-btn" style="flex:1" onclick="setOnlineMode(3)">3v3 小队</button>
@@ -1049,7 +1397,11 @@
     <div id="room-show" class="hidden">
       <div style="font-size:12px;color:#9fe6ff">房间号（发给朋友）</div>
       <div id="room-code">----</div>
-      <button class="on-btn" onclick="copyRoomCode()">📋 复制房号</button>
+      <div class="on-row" style="margin:0;flex-wrap:wrap">
+        <button class="on-btn" onclick="copyRoomCode()">📋 复制房号</button>
+        <button class="on-btn" onclick="openSocial()">👥 邀请好友</button>
+        <button class="on-btn" id="panel-voice-btn" onclick="netToggleVoice()">🎙 开启语音</button>
+      </div>
     </div>
     <div class="on-row">
       <input id="join-code" maxlength="4" placeholder="4 位房号" style="text-transform:uppercase;letter-spacing:3px;text-align:center">
@@ -1060,9 +1412,11 @@
       <div id="room-list"><div class="rb-empty">打开面板时自动搜索…</div></div>
     </div>
     <div id="net-status"></div>
-    <div class="on-row" style="margin-top:14px">
+    <div class="on-row bottom-actions" style="margin-top:14px;flex-wrap:wrap">
       <button class="on-btn" onclick="closeOnline()">返回</button>
       <button class="on-btn" onclick="netExitRoom()">退出联机</button>
+      <button class="on-btn" onclick="netDiagnose()">🔍 诊断</button>
+      <button class="on-btn" onclick="netRetryDirect()">🔄 重试直连</button>
       <a href="report.html?type=online" target="_blank" class="on-btn" style="text-decoration:none;text-align:center">🚩 举报</a>
     </div>
   </div>
@@ -1095,14 +1449,16 @@
 <div id="other-panel" class="overlay hidden">
   <div id="other-box">
     <h2>📦 其他</h2>
-    <div class="sub">守门员、阵容、操作和以后新增的内容都收在这里；主菜单固定 8 个入口。</div>
+    <div class="sub">守门员、阵容、操作和以后新增的内容都收在这里；主菜单保留 7 个入口，好友和外观在右上角。</div>
     <div class="menu-list">
       <button class="diff-btn" onclick="closeOther();openKeeper()">🧤 守门员模式<small>你只当门将，扑出 3/7/11 人围攻 · 休闲 / 无尽 / 守门排位</small></button>
       <button class="diff-btn" onclick="closeOther();startTraining()">🎯 训练场<small>不限时、对手不逼抢，只留门将扑救；练射门、练传球</small></button>
       <button class="diff-btn" id="btn-formation" onclick="closeOther();openFormation()">🧩 阵型编辑<small>拖动 11 个点位，完全自定义站位 · 可存 3 套，下一场生效</small></button>
       <button class="diff-btn" id="btn-upgrade" onclick="closeOther();openUpgrade()">💰 球员加点<small id="coin-hint">鱼币：0 · 每个球员单独加射门/速度/体力</small></button>
+      <button class="diff-btn" onclick="closeOther();openSocial()">👥 账号与好友<small>设备码合并进度 · 好友码加好友 · 聊天和房间邀请</small></button>
       <button class="diff-btn" onclick="closeOther();toggleSquad()">📋 双方阵容</button>
       <button class="diff-btn" onclick="closeOther();openKeys()">⌨️ 操作设置</button>
+      <a class="diff-btn" id="theme-toggle-other" href="experiment.html" style="text-decoration:none;display:block">✨ 打开实验版界面<small>独立页面 · 旧版和存档不受影响，可随时回来</small></a>
       <button class="diff-btn" id="btn-install" hidden onclick="installGame()">📲 安装到本机<small>浏览器打开时显示；没有系统弹窗会给出安装步骤</small></button>
       <a class="diff-btn" href="support.html" target="_blank" style="text-decoration:none;display:block">📖 帮助与规则</a>
       <a class="diff-btn" href="ranking.html" target="_blank" style="text-decoration:none;display:block">🏆 完整总榜</a>
@@ -1182,6 +1538,68 @@
     <button class="ui-primary" onclick="closeUpgrade()">完成</button>
   </div>
 </div>
+
+<!-- 账号 / 好友 / 聊天：设备码合并最高进度，好友码加好友 -->
+<div id="social-panel" class="overlay hidden">
+  <div id="social-box">
+    <div class="ui-head">
+      <div class="ui-emblem">👥</div>
+      <div class="ui-title-wrap"><h2>账号与好友</h2><span>DEVICE LINK · FRIENDS</span></div>
+      <button class="ui-close" onclick="closeSocial()" aria-label="关闭">✕</button>
+    </div>
+    <div class="sub">设备码让同一个人的多台设备合并最高进度；好友码可以发给朋友，用来加好友、看在线状态和聊天。</div>
+    <div class="social-layout">
+      <section class="social-left">
+        <div class="acct-card">
+          <div class="acct-label">好友码 <small>可以发给朋友</small></div>
+          <div class="code-row"><b id="acct-friend-code">—</b><button class="mini-btn" onclick="copyAccountCode('friend')">复制</button></div>
+          <div class="acct-label">设备码 <small>私钥，不要公开</small></div>
+          <div class="code-row"><b id="acct-device-code">—</b><button class="mini-btn" onclick="toggleDeviceCode()">显示</button><button class="mini-btn" onclick="copyAccountCode('device')">复制</button></div>
+          <div class="acct-status" id="acct-status">正在准备账号…</div>
+          <div class="acct-stats" id="acct-stats"></div>
+          <div class="acct-warn">鱼币按最高值合并：两台设备都花过币时，可能把已经花掉的币合回来；尽量只在一台设备消费。</div>
+          <div class="acct-actions">
+            <button class="mini-btn" onclick="toggleBind()">绑定另一台设备</button>
+            <button class="mini-btn gold" onclick="syncAccount()">立即同步</button>
+          </div>
+          <div class="acct-bind hidden" id="acct-bind">
+            <input id="acct-bind-input" maxlength="24" placeholder="输入另一台设备的设备码 FS-…">
+            <button class="mini-btn" onclick="bindDevice()">查找并预览</button>
+          </div>
+          <div class="acct-preview hidden" id="acct-preview">
+            <div id="acct-preview-body"></div>
+            <div class="acct-preview-actions">
+              <button class="mini-btn primary" onclick="applyBind()">合并到本机</button>
+              <button class="mini-btn" onclick="cancelBind()">取消</button>
+            </div>
+          </div>
+        </div>
+        <div class="friend-add">
+          <input id="friend-add-input" maxlength="20" placeholder="好友码 FS-XXXX-XXXX">
+          <button class="mini-btn" onclick="addFriendFromInput()">添加</button>
+        </div>
+        <div class="friend-list-head"><span>好友</span><small>在线状态由公共同步服务提供</small></div>
+        <div id="friend-list"></div>
+      </section>
+      <section class="social-chat">
+        <div class="chat-head">
+          <div><b id="chat-title">选一个好友</b><small id="chat-sub">添加好友后就能聊天</small></div>
+          <button class="mini-btn hidden" id="chat-invite" onclick="inviteSelected()">邀请进房</button>
+          <button class="mini-btn gold hidden" id="chat-add-stranger" onclick="addSelectedStranger()">加为好友</button>
+        </div>
+        <div id="chat-list"></div>
+        <div id="chat-empty">还没有聊天。输入好友码添加，或等对方先发消息。</div>
+        <div class="chat-compose">
+          <input id="chat-input" maxlength="120" placeholder="打字…（Enter 发送）" disabled>
+          <button id="chat-voice" title="录一条语音" onclick="toggleVoiceMessage()" disabled>🎤</button>
+          <button id="chat-send" onclick="sendChatFromInput()" disabled>发送</button>
+        </div>
+        <div class="chat-note" id="chat-status">聊天走公共服务器，不加密；不要发真实姓名、学校、住址或密码。</div>
+      </section>
+    </div>
+  </div>
+</div>
+<div id="social-toast" class="hidden"></div>
 
 <!-- 守门员模式面板（同学版） -->
 <div id="keeper-panel" class="overlay hidden">
@@ -5332,7 +5750,7 @@ function restoreNormalUI(){
   if(a) a.innerHTML='<span class="badge">🐟</span>小鱼鱼';
   if(b) b.innerHTML='<span class="badge">🦐</span>小虾虾';
   var tt=document.getElementById('tournament-tag');
-  if(tt) tt.innerHTML='🏆 zhuj杯 · 足球冠军赛 <span style="font-size:10px;opacity:.75">V1.0.5</span>';
+  if(tt) tt.innerHTML='🏆 zhuj杯 · 足球冠军赛 <span style="font-size:10px;opacity:.75">V1.0.6</span>';
   var ch=document.getElementById('controls-hint'); if(ch) ch.innerHTML=keeperOrigHintHTML;
   var ts=document.getElementById('t-shoot'); if(ts) ts.innerHTML='<span class="ic">⚽</span>射门';
   var tp=document.getElementById('t-pass'); if(tp) tp.innerHTML='<span class="ic">🎯</span>传球';
@@ -6417,7 +6835,8 @@ window.addEventListener('load', ()=>{
 })();
 </script>
 <script src="js/rank-guard.js"></script>
-<script src="js/online.js?v=20261129rankguard1"></script>
+<script src="js/online.js?v=20261212theme3"></script>
+<script src="js/account.js?v=20261212theme3"></script>
 <script src="js/pwa.js" defer></script>
 <script>
 // ---------------- 自定义键位：只在输入层映射，不改游戏逻辑 ----------------
@@ -6839,10 +7258,11 @@ window.addEventListener('load', ()=>{
   window.rankRefresh = function(){
     if(!window.RANK){ render(merge([]), '联机模块未加载，只能看本机成绩'); return; }
     migrateLocal();
+    render(merge([]), '正在通过 '+((window.RANK && RANK.brokerCount) ? RANK.brokerCount() : '多个')+' 个公共中继拉取榜单…');
     msg('正在通过公共中继拉取榜单…');
     RANK.fetch(season(), function(list){
-      if(!list){ render(merge([]), '公共中继暂时连不上，先显示本机成绩'); return; }
-      render(merge(list), '本赛季 '+season()+' · 前 3 名公布');
+      if(!list){ render(merge([]), '公共中继暂时连不上，先显示本机成绩 · 完整总榜里可导出/导入成绩'); return; }
+      render(merge(list), '本赛季 '+season()+' · 已汇总 '+((window.RANK && RANK.lastConnected)||0)+'/'+((window.RANK && RANK.lastTotal)||(window.RANK && RANK.brokerCount ? RANK.brokerCount() : '?'))+' 个中继 · 前 3 名公布');
       syncLocalBest(list);
     });
   };
@@ -6930,6 +7350,7 @@ window.addEventListener('load', ()=>{
 })();
 // ================= 其他 / 守门员 入口（守门员面板本体在主脚本的同学版守门员块里） =================
 (function(){
+  // 旧版页面保持原样；实验版是独立的 experiment.html，不在这里混用样式状态
   window.openOther = function(){
     var p = document.getElementById('other-panel');
     if(p) p.classList.remove('hidden');
