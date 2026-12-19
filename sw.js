@@ -1,61 +1,21 @@
-/* 鱼虾足球：页面导航与脚本走网络优先（换域名/CDN 后不会卡在旧版），图片图标走缓存优先；发版改 CACHE_NAME。 */
-const CACHE_NAME="zhuj-cup-2026-v1.1.0";
-const PRECACHE=["./","./index.html","./experiment.html","./ranking.html","./keeper.html","./privacy.html","./terms.html","./code-of-conduct.html","./report.html","./support.html","./legal.css","./manifest.webmanifest","./favicon.ico","./js/three.min.js","./js/online.js","./js/account.js","./js/rank-guard.js","./js/pwa.js","./fb/20_hd.jpg","./fb/21.jpg","./fb/24.jpg","./fb/32.jpg","./icons/icon-72-noface.png","./icons/icon-96-noface.png","./icons/icon-144-noface.png","./icons/icon-192-noface.png","./icons/icon-384-noface.png","./icons/icon-512-noface.png","./icons/icon-512-maskable-noface.png","./icons/apple-touch-icon-noface.png"];
-const CACHE_FIRST=/\.(png|jpe?g|webp|gif|svg|ico|woff2?|ttf|mp3|wav|ogg)$/i;
-
-self.addEventListener("install",function(event){
-  event.waitUntil((async function(){
-    const cache=await caches.open(CACHE_NAME);
-    await Promise.all(PRECACHE.map(function(p){return cache.add(p).catch(function(){})}));
-    await self.skipWaiting();
-  })());
-});
-
-self.addEventListener("activate",function(event){
-  event.waitUntil((async function(){
-    const keys=await caches.keys();
-    await Promise.all(keys.filter(function(k){return k!==CACHE_NAME}).map(function(k){return caches.delete(k)}));
-    await self.clients.claim();
-  })());
-});
-
-self.addEventListener("fetch",function(event){
-  const req=event.request;
-  if(req.method!=="GET")return;
-  let url;
-  try{url=new URL(req.url)}catch(e){return}
-  if(url.origin!==self.location.origin)return;
-  const key=url.origin+url.pathname;
-
-  if(req.mode==="navigate"){
-    event.respondWith((async function(){
-      const cache=await caches.open(CACHE_NAME);
-      try{
-        const fresh=await fetch(req,{cache:"no-store"});
-        if(fresh&&fresh.ok)cache.put(key,fresh.clone());
-        return fresh;
-      }catch(e){
-        const hit=(await cache.match(key))||(await cache.match(url.origin+url.pathname.replace(/[^/]*$/,"index.html")));
-        return hit||new Response("鱼虾足球游戏大战 当前离线，请联网后重试。",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8"}});
-      }
-    })());
-    return;
-  }
-
-  event.respondWith((async function(){
-    const cache=await caches.open(CACHE_NAME);
-    const isMedia=CACHE_FIRST.test(url.pathname);
-    if(isMedia){
-      const hit=await cache.match(key);
-      if(hit)return hit;
-    }
-    try{
-      const fresh=await fetch(req,{cache:"no-store"});
-      if(fresh&&fresh.ok)cache.put(key,fresh.clone());
-      return fresh;
-    }catch(e){
-      const hit=await cache.match(key);
-      return hit||new Response("",{status:504,statusText:"Offline"});
-    }
-  })());
+const CACHE_NAME="zhuj-cup-2026-runtime-v2";function pageKey(u){let p=u.pathname;if(p.endsWith("/"))p+="index.html";return u.origin+p}
+function assetKey(u){return u.origin+u.pathname+u.search}
+async function put(c,k,r){if(r&&r.ok){try{await c.put(k,r.clone())}catch(e){}}}
+self.addEventListener("install",e=>{e.waitUntil(self.skipWaiting())});
+self.addEventListener("activate",e=>{e.waitUntil((async()=>{const ks=await caches.keys();await Promise.all(ks.filter(k=>k!==CACHE_NAME&&k.indexOf("zhuj-cup")===0).map(k=>caches.delete(k)));await self.clients.claim()})())});
+self.addEventListener("message",e=>{const d=e.data||{};if(!d||d.type!=="warm"||!Array.isArray(d.urls))return;e.waitUntil((async()=>{const c=await caches.open(CACHE_NAME);for(const u of d.urls.slice(0,48)){try{const url=new URL(u,self.location.origin);if(url.origin!==self.location.origin||/\/sw\.js$/i.test(url.pathname))continue;const k=url.pathname.endsWith("/")||url.pathname.endsWith(".html")?pageKey(url):assetKey(url);if(await c.match(k))continue;await put(c,k,await fetch(u))}catch(err){}}})())});
+self.addEventListener("fetch",e=>{
+ const req=e.request;if(req.method!=="GET")return;let u;try{u=new URL(req.url)}catch(err){return}if(u.origin!==self.location.origin||/\/sw\.js$/i.test(u.pathname))return;
+ if(req.mode==="navigate"){
+  e.respondWith((async()=>{
+   const c=await caches.open(CACHE_NAME),k=pageKey(u),hit=await c.match(k);
+   const net=fetch(req,{cache:"no-store"}).then(async r=>{if(!r||!r.ok)throw new Error("bad");await put(c,k,r);return r});
+   if(!hit){try{return await net}catch(err){return new Response("鱼虾足球游戏大战 当前离线，请联网后重试。",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8"}})}}
+   e.waitUntil(net.catch(()=>{}));return hit;
+  })());return;
+ }
+ e.respondWith((async()=>{
+  const c=await caches.open(CACHE_NAME),k=assetKey(u),hit=await c.match(k);if(hit)return hit;
+  try{const r=await fetch(req);await put(c,k,r);return r}catch(err){return new Response("",{status:504,statusText:"Offline"})}
+ })());
 });
